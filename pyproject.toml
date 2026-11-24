@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dhal"
+version = "0.1.0"
+description = "Security gateway that enforces what an AI agent may do, even after its prompt is compromised."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+# Licence intentionally unset: the owner has not chosen one yet. See README.md.
+classifiers = ["Private :: Do Not Upload"]
+dependencies = [
+    "mcp>=2.3,<3",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "pydantic>=2.8",
+    "cryptography>=43",
+    "pyyaml>=6.0",
+    "httpx>=0.27",
+    "anyio>=4.5",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "hypothesis>=2.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "types-PyYAML>=6.0",
+]
+
+[project.scripts]
+dhal = "dhal.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["dhal"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["dhal"]
