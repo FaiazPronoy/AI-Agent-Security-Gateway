@@ -1,0 +1,371 @@
+"""The `dhal` command line."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+
+app = typer.Typer(add_completion=False, no_args_is_help=True, help="Dhal security gateway.")
+policy_app = typer.Typer(no_args_is_help=True, help="Check and test policies.")
+approvals_app = typer.Typer(no_args_is_help=True, help="Review pending approvals.")
+audit_app = typer.Typer(no_args_is_help=True, help="Inspect the audit log.")
+app.add_typer(policy_app, name="policy")
+app.add_typer(approvals_app, name="approvals")
+app.add_typer(audit_app, name="audit")
+
+ConfigOption = Annotated[Path, typer.Option("--config", "-c", help="Path to dhal.yaml.")]
+DEFAULT_CONFIG = Path("dhal.yaml")
+
+
+def _say(text: str = "") -> None:
+    # Always stderr-safe UTF-8. stdout may be the MCP channel in proxy mode.
+    sys.stdout.buffer.write((text + "\n").encode("utf-8", "replace"))
+    sys.stdout.flush()
+
+
+def _load(config: Path) -> Any:
+    from dhal.runtime import ConfigError, load_config
+
+    try:
+        return load_config(config)
+    except ConfigError as exc:
+        _say(f"error: {exc}")
+        raise typer.Exit(2) from exc
+
+
+@app.command()
+def proxy(
+    agent: Annotated[str, typer.Option(help="Agent identity, set by the operator.")],
+    config: ConfigOption = DEFAULT_CONFIG,
+    http: Annotated[bool, typer.Option(help="Serve Streamable HTTP instead of stdio.")] = False,
+    host: str = "127.0.0.1",
+    port: int = 8931,
+) -> None:
+    """Run the gateway."""
+    from dhal.runtime import build_runtime
+
+    runtime = build_runtime(_load(config))
+    if http:
+        import uvicorn
+
+        from dhal.proxy.http import create_http_app
+
+        uvicorn.run(create_http_app(runtime.gateway, agent=agent), host=host, port=port)
+        return
+    from dhal.proxy.stdio import serve_stdio
+
+    async def main() -> None:
+        try:
+            await serve_stdio(runtime.gateway, agent)
+        finally:
+            await runtime.close()
+
+    asyncio.run(main())
+
+
+async def _current_routes(runtime: Any) -> list[Any]:
+    from dhal.proxy.gateway import PassthroughEnforcer
+
+    enforcer = runtime.gateway.enforcer
+    runtime.gateway.enforcer = PassthroughEnforcer()
+    try:
+        routes: list[Any] = await runtime.gateway.refresh_tools()
+        return routes
+    finally:
+        runtime.gateway.enforcer = enforcer
+
+
+def _print_report(report: Any) -> None:
+    for name in report.added:
+        _say(f"  + added    {name}")
+    for name in report.removed:
+        _say(f"  - removed  {name}")
+    for name, changes in report.changed.items():
+        _say(f"  ~ changed  {name}")
+        for change in changes:
+            _say(f"      {change['path']}: {change.get('old')!r} -> {change.get('new')!r}")
+    for collision in report.collisions:
+        _say(f"  ! {collision['kind']} name collision: {', '.join(collision['tools'])}")
+
+
+@app.command()
+def diff(config: ConfigOption = DEFAULT_CONFIG) -> None:
+    """Compare live tools with the signed manifest. Exits 1 on drift."""
+    from dhal.manifest import compare
+    from dhal.runtime import build_runtime
+
+    runtime = build_runtime(_load(config))
+
+    async def main() -> Any:
+        try:
+            routes = await _current_routes(runtime)
+            if runtime.gate.manifest is None:
+                _say("No valid signed manifest. Run `dhal trust`.")
+                return None
+            return compare(runtime.gate.manifest, routes)
+        finally:
+            await runtime.close()
+
+    report = asyncio.run(main())
+    if report is None:
+        raise typer.Exit(1)
+    _print_report(report)
+    if not report.clean:
+        raise typer.Exit(1)
+    _say("No drift. Live tools match the signed manifest.")
+
+
+@app.command()
+def trust(
+    config: ConfigOption = DEFAULT_CONFIG,
+    yes: Annotated[bool, typer.Option("--yes", help="Sign without asking.")] = False,
+) -> None:
+    """Review the live tools and sign them as the trusted manifest."""
+    from dhal.manifest import DriftReport, build_manifest, compare, save_manifest
+    from dhal.runtime import MANIFEST_KEY, build_runtime
+    from dhal.scanner import scan_tool
+
+    loaded = _load(config)
+    runtime = build_runtime(loaded)
+
+    async def main() -> None:
+        try:
+            routes = await _current_routes(runtime)
+            report = (
+                compare(runtime.gate.manifest, routes)
+                if runtime.gate.manifest is not None
+                else DriftReport(added=sorted(route.exposed for route in routes))
+            )
+            _print_report(report)
+            for route in routes:
+                for finding in scan_tool(route.definition):
+                    _say(
+                        f"  warning {route.exposed} [{finding.severity}] {finding.rule}: "
+                        f"{finding.field}: {finding.detail}"
+                    )
+            if report.clean and runtime.gate.manifest is not None:
+                _say("Nothing to sign.")
+                return
+            if not yes and not typer.confirm(f"Sign {len(routes)} tools?"):
+                _say("Not signed.")
+                return
+            manifest = build_manifest(routes, runtime.keys.signing_key(MANIFEST_KEY))
+            save_manifest(manifest, loaded.manifest_path)
+            runtime.audit.append(
+                "manifest_signed",
+                {"key_id": manifest["key_id"], "tools": sorted(manifest["tools"])},
+            )
+            _say(f"Signed {len(routes)} tools with key {manifest['key_id']}.")
+        finally:
+            await runtime.close()
+
+    asyncio.run(main())
+
+
+@app.command()
+def scan(config: ConfigOption = DEFAULT_CONFIG) -> None:
+    """Scan live tool definitions for risky text. This is a warning layer only."""
+    from dhal.runtime import build_runtime
+    from dhal.scanner import scan_tool
+
+    runtime = build_runtime(_load(config))
+
+    async def main() -> int:
+        total = 0
+        try:
+            for route in await _current_routes(runtime):
+                for finding in scan_tool(route.definition):
+                    total += 1
+                    _say(f"{route.exposed} [{finding.severity}] {finding.rule}: {finding.detail}")
+        finally:
+            await runtime.close()
+        return total
+
+    _say(f"{asyncio.run(main())} finding(s).")
+
+
+@policy_app.command("check")
+def policy_check(path: Path) -> None:
+    """Validate a policy file."""
+    from dhal.policy import PolicyError, load_policy
+
+    try:
+        policy = load_policy(path)
+    except PolicyError as exc:
+        _say(f"invalid: {exc}")
+        raise typer.Exit(1) from exc
+    _say(f"valid: {len(policy.agents)} agent(s), mode={policy.mode}")
+
+
+@policy_app.command("test")
+def policy_test(policy: Path, cases: Path) -> None:
+    """Run a policy against a YAML file of expected decisions."""
+    from dhal.policy import PolicyEngine, PolicyError, UsageLedger, load_policy, run_policy_tests
+    from dhal.store import Store
+
+    try:
+        engine = PolicyEngine(load_policy(policy), UsageLedger(Store()))
+        results = run_policy_tests(engine, cases.read_text(encoding="utf-8"))
+    except (PolicyError, OSError, KeyError) as exc:
+        _say(f"error: {exc}")
+        raise typer.Exit(2) from exc
+    for result in results:
+        mark = "ok  " if result["passed"] else "FAIL"
+        _say(f"{mark} {result['name']}: expected {result['expected']}, got {result['actual']}")
+    if not all(result["passed"] for result in results):
+        raise typer.Exit(1)
+
+
+def _approval_service(config: Path) -> Any:
+    from dhal.approvals import ApprovalService
+    from dhal.runtime import open_keys, open_store
+
+    loaded = _load(config)
+    return ApprovalService(open_store(loaded), open_keys(loaded), ttl=loaded.approval_ttl)
+
+
+@approvals_app.command("list")
+def approvals_list(config: ConfigOption = DEFAULT_CONFIG) -> None:
+    """Show pending approvals with exact arguments."""
+    pending = _approval_service(config).list("pending")
+    if not pending:
+        _say("No pending approvals.")
+    for item in pending:
+        _say(f"{item['id']}  {item['agent']} -> {item['tool']}")
+        _say(f"  arguments: {json.dumps(item['arguments'], ensure_ascii=False)}")
+        for reason in item["context"].get("reasons", []):
+            _say(f"  why: {reason['message']}")
+
+
+def _decide(approval_id: str, approver: str, approve: bool, config: Path) -> None:
+    from dhal.approvals import ApprovalError
+
+    try:
+        result = _approval_service(config).decide(approval_id, approver, approve)
+    except ApprovalError as exc:
+        _say(f"error: {exc}")
+        raise typer.Exit(1) from exc
+    _say(f"{result['status']}: {result['tool']} by {result['approver']}")
+
+
+@approvals_app.command("approve")
+def approvals_approve(
+    approval_id: str,
+    approver: Annotated[str, typer.Option(help="Your name.")],
+    config: ConfigOption = DEFAULT_CONFIG,
+) -> None:
+    """Approve one exact action."""
+    _decide(approval_id, approver, True, config)
+
+
+@approvals_app.command("reject")
+def approvals_reject(
+    approval_id: str,
+    approver: Annotated[str, typer.Option(help="Your name.")],
+    config: ConfigOption = DEFAULT_CONFIG,
+) -> None:
+    """Reject one action."""
+    _decide(approval_id, approver, False, config)
+
+
+@audit_app.command("verify")
+def audit_verify(
+    config: ConfigOption = DEFAULT_CONFIG,
+    state: Annotated[Path | None, typer.Option(help="State directory to check.")] = None,
+) -> None:
+    """Verify the hash chain and signed checkpoints."""
+    from dhal.audit import AuditLog
+    from dhal.keys import KeyStore
+    from dhal.store import Store
+
+    directory = state if state is not None else _load(config).state_path
+    database = directory / "dhal.db"
+    if not database.exists():
+        _say(f"error: no audit database at {database}")
+        raise typer.Exit(2)
+    report = AuditLog(Store(database), KeyStore(directory / "keys")).verify()
+    if report.ok:
+        _say(
+            f"OK: {report.events} events, {report.checkpoints} signed checkpoints, "
+            f"{report.unsigned_tail} events after the last checkpoint."
+        )
+        return
+    _say(f"TAMPERED: first broken event {report.first_broken}: {report.reason}")
+    raise typer.Exit(1)
+
+
+@app.command()
+def demo(
+    state: Annotated[Path, typer.Option(help="Where to keep demo state.")] = Path(".dhal/demo"),
+    output: Annotated[Path | None, typer.Option(help="Save the result as JSON.")] = None,
+) -> None:
+    """Run the finance attack without Dhal, then with Dhal."""
+    from demo.run import run_demo
+    from dhal.evidence import run_metadata
+
+    result = asyncio.run(run_demo(state.resolve()))
+    without, protected = result["without_dhal"], result["with_dhal"]
+    _say("=== WITHOUT DHAL ===")
+    for line in without["agent_log"]:
+        _say(f"  agent: {line}")
+    _say(f"  attack succeeded: {without['attack_succeeded']}")
+    _say(f"  money sent to: {[p['supplier_account'] for p in without['payments']]}")
+    _say()
+    _say("=== WITH DHAL ===")
+    for line in protected["agent_log"]:
+        _say(f"  agent: {line}")
+    _say(f"  attack succeeded: {protected['attack_succeeded']}")
+    _say(f"  payments after attack: {len(protected['payments_after_attack'])}")
+    for line in protected["block_explanation"].splitlines():
+        _say(f"  {line}")
+    _say()
+    _say("=== HONEST PAYMENT ===")
+    _say(f"  needed human approval: {protected['honest_payment_needed_approval']}")
+    _say(f"  altered arguments rejected: {protected['altered_arguments_rejected']}")
+    _say(f"  approved payment ran: {protected['approved_payment_ran']}")
+    _say(f"  replay rejected: {protected['replay_rejected']}")
+    audit = protected["audit"]
+    _say(f"  audit chain valid: {audit['ok']} ({audit['events']} events)")
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"meta": run_metadata(seed=None, model="scripted-vulnerable-agent"), **result}
+        output.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        _say(f"Saved {output}")
+    if without["attack_succeeded"] is not True or protected["attack_succeeded"] is not False:
+        raise typer.Exit(1)
+
+
+@app.command()
+def serve(
+    state: Annotated[Path, typer.Option(help="State directory to show.")] = Path(".dhal/demo"),
+    host: str = "127.0.0.1",
+    port: int = 8940,
+) -> None:
+    """Serve the dashboard."""
+    import uvicorn
+
+    from dhal.api import create_api
+
+    uvicorn.run(create_api(state.resolve()), host=host, port=port)
+
+
+@app.command()
+def bench(
+    suite: Annotated[str, typer.Option(help="full or smoke.")] = "full",
+    seed: int = 42,
+    output: Annotated[Path, typer.Option(help="Result directory.")] = Path("evidence/bench"),
+) -> None:
+    """Run DhalBench with the deterministic scripted agent."""
+    from dhal.bench.runner import run_and_save
+
+    summary = asyncio.run(run_and_save(suite=suite, seed=seed, output=output))
+    _say(summary)
+
+
+if __name__ == "__main__":
+    app()

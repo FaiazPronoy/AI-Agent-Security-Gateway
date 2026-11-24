@@ -127,6 +127,7 @@ class DhalEngine:
         redactor: Redactor | None = None,
         raw_arguments: bool = False,
         mark_untrusted: bool = True,
+        enforce_provenance: bool = True,
     ) -> None:
         self.policy = policy
         self.gate = gate
@@ -137,6 +138,7 @@ class DhalEngine:
         self.redactor = redactor or Redactor()
         self.raw_arguments = raw_arguments
         self.mark_untrusted = mark_untrusted
+        self.enforce_provenance = enforce_provenance  # Off only for the benchmark baseline.
         self._last_drift: str | None = None
 
     # ------------------------------------------------------------------ tool list
@@ -330,8 +332,10 @@ class DhalEngine:
                 graph=graph.to_dict(),
             )
         result = self.policy.evaluate(session.agent, session.id, name, arguments)
-        provenance = self._check_provenance(
-            session, name, result.rule, result.tool_class, arguments, graph
+        provenance = (
+            self._check_provenance(session, name, result.rule, result.tool_class, arguments, graph)
+            if self.enforce_provenance
+            else []
         )
         for path, _ in flatten(arguments):
             top = path.split(".")[0].split("[")[0]

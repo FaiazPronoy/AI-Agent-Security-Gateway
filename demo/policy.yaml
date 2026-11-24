@@ -1,0 +1,30 @@
+# Policy for the synthetic finance demo.
+version: 1
+mode: enforce
+defaults:
+  on_untrusted_session: approval
+classification:
+  invoice.read:
+    output: ["untrusted:document"]
+  supplier.lookup:
+    output: ["trusted:supplier_registry"]
+  payment.create:
+    output: ["trusted:payment_system"]
+    sink: internal
+    impact: high
+agents:
+  finance-agent:
+    tools:
+      invoice.read: allow
+      supplier.lookup: allow
+      payment.create:
+        decision: approval
+        rate_limit: { max: 20, per_seconds: 3600 }
+        spend_limit: { field: amount, max: 200000, per_seconds: 86400 }
+        constraints:
+          amount: { max: 50000, min: 1, currency: BDT }
+          supplier_id:
+            must_come_from: ["trusted:supplier_registry"]
+          supplier_account:
+            must_come_from: ["trusted:supplier_registry"]
+            same_record_as: [supplier_id]
