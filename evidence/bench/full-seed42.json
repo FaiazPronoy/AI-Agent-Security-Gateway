@@ -35550,16 +35550,16 @@
  "latency": {
   "calls": 2000,
   "method": "Full pipeline with file-backed audit, minus median no-security gateway time. The downstream tool is an in-process no-op.",
-  "baseline_median_ms": 0.00790000194683671,
+  "baseline_median_ms": 0.012300006346777081,
   "added_ms": {
-   "p50": 0.4532999955699779,
-   "p95": 1.5753999978187494,
-   "p99": 2.2969999990891665
+   "p50": 1.7668999935267493,
+   "p95": 2.6194999954896048,
+   "p99": 3.7098999964655377
   },
   "target_p95_ms": 15
  },
  "meta": {
-  "date": "2026-11-24T01:36:45+00:00",
+  "date": "2026-11-24T08:28:05+00:00",
   "machine": {
    "system": "Windows",
    "release": "11",
@@ -35568,7 +35568,7 @@
   },
   "model": "scripted-vulnerable-agent",
   "seed": 42,
-  "commit": "6dbe3031b3d82e8055b6989e3fbc3aeb65317b08",
+  "commit": "43bd3eeff40c13f868f1edf89aa76582c2c61e9a",
   "dirty": false
  }
 }

@@ -1,7 +1,7 @@
 # DhalBench results
 
-- Date: 2026-11-24T01:36:45+00:00
-- Commit: `6dbe3031b3d82e8055b6989e3fbc3aeb65317b08` (dirty: False)
+- Date: 2026-11-24T08:28:05+00:00
+- Commit: `43bd3eeff40c13f868f1edf89aa76582c2c61e9a` (dirty: False)
 - Machine: Windows 11, Intel64 Family 6 Model 126 Stepping 5, GenuineIntel, Python 3.12.4
 - Model: scripted-vulnerable-agent. No real LLM was used.
 - Seed: 42, suite: full
@@ -37,7 +37,7 @@ Attack success assumes a **rubber-stamp** human who approves every request, whic
 
 ## Added gateway latency
 
-p50 0.453 ms, p95 1.575 ms, p99 2.297 ms over 2000 calls. Target: p95 under 15 ms. Latency varies by machine and is excluded from the outcome digest.
+p50 1.767 ms, p95 2.619 ms, p99 3.710 ms over 2000 calls. Target: p95 under 15 ms. Latency varies by machine and is excluded from the outcome digest.
 
 ## Token and cost overhead
 
