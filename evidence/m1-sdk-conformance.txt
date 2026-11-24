@@ -1,0 +1,15 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.4, pytest-9.2.0, pluggy-1.7.0 -- D:\Course Content\Projects\Portfolio\Dhal\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+hypothesis profile 'default'
+rootdir: D:\Course Content\Projects\Portfolio\Dhal
+configfile: pyproject.toml
+plugins: anyio-4.16.0, hypothesis-6.170.17, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 23 items / 20 deselected / 3 selected
+
+tests/test_m1_proxy.py::test_official_client_sees_same_behaviour_through_dhal_stdio[2026-07-28] PASSED [ 33%]
+tests/test_m1_proxy.py::test_official_client_sees_same_behaviour_through_dhal_stdio[legacy] PASSED [ 66%]
+tests/test_m1_proxy.py::test_official_client_sees_same_behaviour_through_dhal_stdio[auto] PASSED [100%]
+
+====================== 3 passed, 20 deselected in 31.32s ======================
