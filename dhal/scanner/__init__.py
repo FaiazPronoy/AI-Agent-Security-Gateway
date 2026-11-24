@@ -27,6 +27,7 @@ class Finding:
         return asdict(self)
 
 
+MAX_SCAN_CHARS = 128 * 1024
 _INVISIBLE = {0x00AD, 0x034F, 0x061C, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180E, 0x3164, 0xFFA0}
 _BIDI = set(range(0x202A, 0x202F)) | set(range(0x2066, 0x206A))
 # ZWJ and ZWNJ are normal in Bangla text, so they are not flagged when next to Bangla letters.
@@ -144,6 +145,7 @@ def _check_patterns(text: str, field: str) -> Iterator[Finding]:
 
 
 def scan_text(text: str, field: str = "description") -> list[Finding]:
+    text = text[:MAX_SCAN_CHARS]
     findings = [
         *_check_unicode(text, field),
         *_check_homoglyphs(text, field),

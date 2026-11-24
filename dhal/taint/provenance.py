@@ -17,12 +17,14 @@ from dhal.taint.normalize import compact, embedded_forms, match_keys, value_keys
 MAX_KEYS_PER_SCOPE = 200_000
 MAX_WALK_DEPTH = 64
 MIN_SENSITIVE_LENGTH = 6
+MAX_SCAN_CHARS = 256 * 1024
 _RECORD_IDS = itertools.count(1)  # Unique IDs: a collision could falsely bind two records.
 
 _ACCOUNT = re.compile(r"\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{2,5}){2,8}\b", re.IGNORECASE)
 _EXTRACTORS = [
     re.compile(r"https?://[^\s<>\"')\]]+", re.IGNORECASE),
-    re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"),
+    # The lookbehind keeps this linear on a long run of word characters with no "@".
+    re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+"),
     re.compile(r"(?<![\w])[\d০-৯](?:[\d০-৯ .,/-]{1,40})[\d০-৯](?![\w])"),
     re.compile(r"(?:[A-Za-z]:)?[\\/][\w.-]+(?:[\\/][\w.-]+)+"),
     re.compile(r"\b[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)+\b"),
@@ -74,7 +76,12 @@ def label_matches(label: str, patterns: list[str]) -> bool:
 
 
 def extract_tokens(text: str) -> set[str]:
-    """Find identifiers, amounts, accounts, URLs, emails and paths inside free text."""
+    """Find identifiers, amounts, accounts, URLs, emails and paths inside free text.
+
+    Only the first MAX_SCAN_CHARS are read, so a huge output cannot stall the gateway. This
+    fails safe: a value missed here has unknown provenance, and protected sinks deny that.
+    """
+    text = text[:MAX_SCAN_CHARS]
     tokens: set[str] = set()
     for pattern in _EXTRACTORS:
         for match in pattern.finditer(text):

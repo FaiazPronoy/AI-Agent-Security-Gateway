@@ -90,7 +90,7 @@ function EventRow({ event }: { event: AuditEvent }) {
           <time className="muted">{formatTime(event.ts)}</time>
           <StatusBadge outcome={body.effective} />
           <span className="mono tool">{body.tool}</span>
-          <span className="reason">{mainReason(body)}</span>
+          <span className="reason" title={mainReason(body)}>{mainReason(body)}</span>
         </a>
       </li>
     );
@@ -121,7 +121,7 @@ export function DecisionView({ id, token, onUnauthorized }: ViewProps & { id: st
   }
   const event = found.data;
   const body = event.body;
-  const blocked = body.effective !== "allow";
+  const sink = body.effective === "deny" ? "blocked" : body.effective === "approval" ? "held" : "ran";
   return (
     <section aria-labelledby="decision-title">
       <a className="back" href="#/feed">Back to events</a>
@@ -137,7 +137,7 @@ export function DecisionView({ id, token, onUnauthorized }: ViewProps & { id: st
       </dl>
       <h2>Where the values came from</h2>
       {body.graph?.nodes?.length ? (
-        <ProvenanceGraph graph={body.graph} blocked={blocked} />
+        <ProvenanceGraph graph={body.graph} sink={sink} />
       ) : (
         <Empty title="No provenance for this decision">It was stopped before arguments were traced.</Empty>
       )}
@@ -263,7 +263,7 @@ function ApprovalItem({
       {item.context.graph && (
         <>
           <h2>Provenance</h2>
-          <ProvenanceGraph graph={item.context.graph} blocked />
+          <ProvenanceGraph graph={item.context.graph} sink="held" />
         </>
       )}
       {error && <ErrorNote message={error} />}

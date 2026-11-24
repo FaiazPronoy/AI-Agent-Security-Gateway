@@ -76,12 +76,20 @@ a.ledger-row:hover { background: var(--raised); }
 .node { stroke-width: 1; }
 .node.deny { fill: var(--deny-bg); stroke: var(--deny); }
 .node.ok { fill: var(--ok-bg); stroke: var(--ok); }
+.node.wait { fill: var(--wait-bg); stroke: var(--wait); }
 .node.neutral { fill: var(--raised); stroke: var(--rule); }
 .node-label { fill: var(--ink); font: 500 13px var(--mono); }
 .node-caption { fill: var(--ink-2); font: 400 11.5px var(--sans); }
 .edge { fill: none; stroke-width: 1.5; }
 .edge.deny { stroke: var(--deny); } .edge.ok { stroke: var(--ok); } .edge.neutral { stroke: var(--ink-2); }
 .arrow.deny { fill: var(--deny); } .arrow.ok { fill: var(--ok); } .arrow.neutral { fill: var(--ink-2); }
+.trace { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }
+.trace li { display: grid; gap: 1px; padding: 7px 10px; border: 1px solid var(--rule); border-radius: 4px; background: var(--raised); overflow-wrap: anywhere; font-size: 13px; }
+.trace li.deny { background: var(--deny-bg); border-color: var(--deny); }
+.trace li.ok { background: var(--ok-bg); border-color: var(--ok); }
+.trace li.wait { background: var(--wait-bg); border-color: var(--wait); }
+.trace-source.deny { color: var(--deny); }
+.trace-source.ok { color: var(--ok); }
 .legend { margin: 12px 0 0; color: var(--ink-2); font-size: 12px; }
 
 .reasons { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
@@ -131,6 +139,7 @@ thead th { color: var(--ink-2); font-size: 12px; vertical-align: bottom; }
 tbody tr:last-child > * { border-bottom: 0; }
 tbody th { font-weight: 500; white-space: nowrap; }
 .num { text-align: right; font-family: var(--mono); }
+td.num { white-space: nowrap; }
 thead .num { font-family: var(--sans); }
 .highlight > * { background: var(--raised); font-weight: 600; }
 

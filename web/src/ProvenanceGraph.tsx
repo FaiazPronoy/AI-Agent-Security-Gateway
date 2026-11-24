@@ -8,21 +8,24 @@ function clip(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-function tone(node: GraphNode, blockedSink: boolean): string {
+export type SinkState = "blocked" | "held" | "ran";
+
+function tone(node: GraphNode, sink: SinkState): string {
   if (node.type === "source") return node.trust === "trusted" ? "ok" : "deny";
   if (node.type === "argument") {
     return node.status === "blocked" ? "deny" : node.status === "ok" ? "ok" : "neutral";
   }
-  return blockedSink ? "deny" : "ok";
+  return sink === "blocked" ? "deny" : sink === "held" ? "wait" : "ok";
 }
 
-function caption(node: GraphNode, blockedSink: boolean): string {
+function caption(node: GraphNode, sink: SinkState): string {
   if (node.type === "source") return node.provenance ?? "source";
   if (node.type === "argument") {
     if (node.status === "blocked") return "argument, blocked";
-    return node.status === "ok" ? "argument, verified" : "argument, unprotected";
+    return node.status === "ok" ? "argument, verified" : "argument, no source rule";
   }
-  return blockedSink ? "sink, not executed" : "sink";
+  if (sink === "blocked") return "tool, not executed";
+  return sink === "held" ? "tool, waiting for a human" : "tool, executed";
 }
 
 interface Placed extends GraphNode {
@@ -31,7 +34,55 @@ interface Placed extends GraphNode {
   w: number;
 }
 
-export function ProvenanceGraph({ graph, blocked }: { graph: Graph; blocked: boolean }) {
+function TraceList({ graph, sink }: { graph: Graph; sink: SinkState }) {
+  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
+  const target = graph.nodes.find((node) => node.type === "sink");
+  const tainted = graph.edges
+    .filter((edge) => edge.kind === "session-taint")
+    .map((edge) => byId.get(edge.from))
+    .filter((node): node is GraphNode => Boolean(node));
+  return (
+    <ol className="trace" aria-label="Provenance of each argument">
+      {graph.nodes
+        .filter((node) => node.type === "argument")
+        .map((node) => {
+          const sources = graph.edges
+            .filter((edge) => edge.to === node.id)
+            .map((edge) => byId.get(edge.from))
+            .filter((item): item is GraphNode => Boolean(item));
+          return (
+            <li key={node.id} className={tone(node, sink)}>
+              <span className="mono strong">{node.label}</span>
+              <span className="muted">{caption(node, sink)}</span>
+              {sources.map((source) => (
+                <span key={source.id} className={`trace-source ${tone(source, sink)}`}>
+                  from <span className="mono">{source.label}</span> ({source.provenance})
+                </span>
+              ))}
+            </li>
+          );
+        })}
+      {tainted.length > 0 && (
+        <li className="deny">
+          <span className="strong">Session exposure</span>
+          {tainted.map((source) => (
+            <span key={source.id} className="trace-source deny">
+              read <span className="mono">{source.label}</span> ({source.provenance})
+            </span>
+          ))}
+        </li>
+      )}
+      {target && (
+        <li className={tone(target, sink)}>
+          <span className="mono strong">{target.label}</span>
+          <span className="muted">{caption(target, sink)}</span>
+        </li>
+      )}
+    </ol>
+  );
+}
+
+export function ProvenanceGraph({ graph, sink }: { graph: Graph; sink: SinkState }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
 
@@ -50,44 +101,30 @@ export function ProvenanceGraph({ graph, blocked }: { graph: Graph; blocked: boo
     graph.nodes.filter((node) => node.type === "argument"),
     graph.nodes.filter((node) => node.type === "sink"),
   ];
-  const stacked = width < 620;
-  const placed = new Map<string, Placed>();
-  let height: number;
-
-  if (stacked) {
-    let y = 0;
-    columns.forEach((column) => {
-      if (!column.length) return;
-      const w = (width - GAP * (column.length > 1 ? 1 : 0)) / Math.min(column.length, 2);
-      column.forEach((node, index) => {
-        const rowIndex = Math.floor(index / 2);
-        placed.set(node.id, {
-          ...node,
-          w,
-          x: column.length > 1 ? (index % 2) * (w + GAP) : 0,
-          y: y + rowIndex * (NODE_H + GAP),
-        });
-      });
-      y += Math.ceil(column.length / 2) * (NODE_H + GAP) + 26;
-    });
-    height = Math.max(NODE_H, y - 26 - GAP);
-  } else {
-    const nodeWidth = Math.min(210, (width - 2 * 64) / 3);
-    const tallest = Math.max(...columns.map((column) => column.length), 1);
-    height = tallest * NODE_H + (tallest - 1) * GAP;
-    const step = (width - nodeWidth) / 2;
-    columns.forEach((column, columnIndex) => {
-      const used = column.length * NODE_H + Math.max(0, column.length - 1) * GAP;
-      column.forEach((node, index) => {
-        placed.set(node.id, {
-          ...node,
-          w: nodeWidth,
-          x: columnIndex * step,
-          y: (height - used) / 2 + index * (NODE_H + GAP),
-        });
-      });
-    });
+  if (width < 620) {
+    return (
+      <div ref={box} className="graph">
+        <TraceList graph={graph} sink={sink} />
+      </div>
+    );
   }
+
+  const placed = new Map<string, Placed>();
+  const nodeWidth = Math.min(210, (width - 2 * 64) / 3);
+  const tallest = Math.max(...columns.map((column) => column.length), 1);
+  const height = tallest * NODE_H + (tallest - 1) * GAP;
+  const step = (width - nodeWidth) / 2;
+  columns.forEach((column, columnIndex) => {
+    const used = column.length * NODE_H + Math.max(0, column.length - 1) * GAP;
+    column.forEach((node, index) => {
+      placed.set(node.id, {
+        ...node,
+        w: nodeWidth,
+        x: columnIndex * step,
+        y: (height - used) / 2 + index * (NODE_H + GAP),
+      });
+    });
+  });
 
   const maxChars = (w: number) => Math.max(10, Math.floor((w - 20) / 7));
 
@@ -111,26 +148,14 @@ export function ProvenanceGraph({ graph, blocked }: { graph: Graph; blocked: boo
           const from = placed.get(edge.from);
           const to = placed.get(edge.to);
           if (!from || !to) return null;
-          const name = tone(from, blocked) === "deny" || tone(to, blocked) === "deny" && from.type !== "source"
-            ? tone(from, blocked) === "ok" ? "neutral" : "deny"
-            : tone(from, blocked) === "ok" ? "ok" : "neutral";
+          const name = tone(from, sink);
           const dashed = edge.kind === "session-taint";
-          let d: string;
-          if (stacked) {
-            const x1 = from.x + from.w / 2;
-            const y1 = from.y + NODE_H;
-            const x2 = to.x + to.w / 2;
-            const y2 = to.y - 2;
-            const mid = (y1 + y2) / 2;
-            d = `M${x1} ${y1} C${x1} ${mid} ${x2} ${mid} ${x2} ${y2}`;
-          } else {
-            const x1 = from.x + from.w;
-            const y1 = from.y + NODE_H / 2;
-            const x2 = to.x - 2;
-            const y2 = to.y + NODE_H / 2;
-            const mid = (x1 + x2) / 2;
-            d = `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`;
-          }
+          const x1 = from.x + from.w;
+          const y1 = from.y + NODE_H / 2;
+          const x2 = to.x - 2;
+          const y2 = to.y + NODE_H / 2;
+          const mid = (x1 + x2) / 2;
+          const d = `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`;
           return (
             <path
               key={`${edge.from}-${edge.to}-${edge.kind}`}
@@ -144,8 +169,8 @@ export function ProvenanceGraph({ graph, blocked }: { graph: Graph; blocked: boo
           );
         })}
         {[...placed.values()].map((node) => {
-          const nodeTone = tone(node, blocked);
-          const text = caption(node, blocked);
+          const nodeTone = tone(node, sink);
+          const text = caption(node, sink);
           return (
             <g key={node.id} transform={`translate(${node.x} ${node.y})`}>
               <title>{`${node.label}: ${text}`}</title>

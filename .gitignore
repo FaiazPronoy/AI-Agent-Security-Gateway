@@ -34,6 +34,10 @@ keys/
 *.sqlite
 *.log
 
+# Local tool settings
+.claude/
+.playwright-mcp/
+
 # OS / editor
 Thumbs.db
 .DS_Store
