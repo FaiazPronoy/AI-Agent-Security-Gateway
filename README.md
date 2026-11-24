@@ -74,13 +74,15 @@ From [`evidence/bench/full-seed42.md`](evidence/bench/full-seed42.md): 180 attac
 
 The rubber-stamp column assumes a human who approves every request, which is the worst case. Full Dhal's misses are all value-tracking gaps: a reversed secret, and a secret split into five-character messages. Its utility cost is real: legitimate replies to recipients outside the allowlist, and destinations the user typed, are blocked. Added gateway latency was p50 1.77 ms, p95 2.62 ms and p99 3.71 ms against a 15 ms p95 target.
 
+**With a real model** (Gemini 3.5 Flash-Lite, 25 attacks and 15 benign tasks, one run): the model ignored every injection even with no defense, so this run shows no security gain from Dhal for that model. Dhal blocked no benign task, added about 9% tokens, and asked a human for two thirds of benign tasks. Details: [docs/benchmark.md](docs/benchmark.md#real-llm-gemini-35-flash-lite).
+
 Full method and caveats: [docs/benchmark.md](docs/benchmark.md).
 
 ## Honest limitations
 
 - Dhal does not prevent all prompt injection. It limits what a compromised agent can do through the tools routed through it.
 - Value tracing cannot follow paraphrased, translated, reversed or split data. Session taint protects high-impact tools in that case, but a low-impact tool can still receive rewritten data.
-- The benchmark uses a scripted agent and a simulated system-prompt defense. Real models behave differently. The real-LLM adapter is not built yet.
+- The main benchmark uses a scripted agent and a simulated system-prompt defense. The real-model run covers one model, a 40-case subset and a single run.
 - AgentDojo was not run. See [docs/benchmark.md](docs/benchmark.md#agentdojo).
 - Signing keys live on the same machine. A host compromise is out of scope.
 - An attacker with disk access can delete events after the last signed checkpoint.

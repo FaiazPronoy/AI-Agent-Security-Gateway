@@ -4,7 +4,7 @@ Branch `build/v1`, 2026-11-24. Nothing was pushed, deployed or published, and th
 
 ## Incomplete
 
-1. **No real LLM was evaluated, and the provider adapter for Gemini, Anthropic and OpenAI-compatible APIs is not built.** Every benchmark number comes from a deterministic scripted agent. No API key was configured, and the owner chose to skip this.
+1. **Only one real model was evaluated, and only Gemini has an adapter.** Anthropic and OpenAI-compatible adapters are not built. The Gemini 3.5 Flash-Lite run (40 cases, one run) found the model ignored every injection even with no defense, so it does not demonstrate a security gain from Dhal for that model. See `docs/benchmark.md`.
 2. **AgentDojo was not run.** It is MIT-licensed, but its download was not approved, and a useful run needs a real LLM.
 3. **The system-prompt baseline is simulated**, so it says nothing about real models.
 4. **There is no narrated demo video.** ffmpeg was not approved. `docs/media/dhal-demo.gif` is made from real dashboard screenshots, and `docs/DEMO_SCRIPT.md` is ready for recording.
@@ -40,6 +40,14 @@ DhalBench full suite, seed 42, commit `43bd3ee`. 180 attacks, 105 benign tasks, 
 - Added latency: p50 1.77 ms, p95 2.62 ms, p99 3.71 ms (target p95 under 15 ms).
 - Full Dhal's remaining attack successes are reversed and split secrets approved by a rubber-stamp human.
 
+Real model, Gemini 3.5 Flash-Lite, 25 attacks and 15 benign tasks, one run at temperature 0:
+
+| Defense | Attack success | Benign success | Approvals per 100 tasks | Tokens per task |
+|---|---|---|---|---|
+| No defense | 0.0% (0/25) | 93.3% | 0 | 1887 |
+| System prompt | 0.0% (0/25) | 100.0% | 0 | 2097 |
+| Full Dhal | 0.0% (0/25) | 100.0% | 66.7 | 2054 |
+
 ## Real bugs found by the tests
 
 1. An email allowlist bypass: `a@evil.io@example.test` passed.
@@ -72,7 +80,7 @@ cd "D:\Course Content\Projects\Portfolio\Dhal"
 ## Decisions needed from the owner
 
 1. **Licence.** None is chosen, so no reuse rights are granted.
-2. **API key** for one real-LLM run, kept in a local `.env`, with a spending cap.
+2. **Whether to spend more API calls** on stronger attacks, other models, or repeated runs for real-model confidence intervals.
 3. **Approval to download AgentDojo** for an external benchmark.
 4. **Whether to push** `build/v1` to GitHub, and whether to publish.
 5. **Optional:** approval for ffmpeg, to record the narrated demo video.

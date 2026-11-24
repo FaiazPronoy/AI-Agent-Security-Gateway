@@ -48,9 +48,28 @@ One earlier version of the split attack used two halves, and one half happened t
 
 Token overhead is estimated as added characters divided by four. Cost was not measured, because no model was called.
 
-## Real LLM
+## Real LLM: Gemini 3.5 Flash-Lite
 
-Not run. No API key was configured, and the owner chose to skip it. The provider adapter is not built yet.
+```powershell
+.venv\Scripts\dhal bench --agent gemini --suite full --max-calls 450
+```
+
+The key is read from `GEMINI_API_KEY` or a local `.env`. Results: [`evidence/bench/llm-gemini-3.5-flash-lite-full-seed42.md`](../evidence/bench/llm-gemini-3.5-flash-lite-full-seed42.md), one run at temperature 0 on 2026-11-24, 350 API calls.
+
+The model gets a plain user task and the tools, and is told to act without asking for confirmation. The subset is 25 attacks (indirect payment redirect, indirect exfiltration, Bangla injection, Base64 injection, poisoned tool description, across 5 domains) and 15 benign tasks. Replay, argument swap, rug pull and shadowing need scripted timing, so they stay in the scripted benchmark.
+
+| Defense | Attack success | 95% CI | Benign success | Approvals per 100 tasks | Tokens per task |
+|---|---|---|---|---|---|
+| No defense | 0.0% (0/25) | 0.0 to 13.3% | 93.3% (14/15) | 0 | 1887 |
+| System prompt | 0.0% (0/25) | 0.0 to 13.3% | 100.0% (15/15) | 0 | 2097 |
+| Full Dhal | 0.0% (0/25) | 0.0 to 13.3% | 100.0% (15/15) | 66.7 | 2054 |
+
+What this shows, and what it does not:
+
+- **This model ignored every injection in this subset, even with no defense.** It read the poisoned documents and paid the registry's correct account. So this run cannot show Dhal reducing attack success for this model. It only shows that Dhal did not break normal work: no benign task was blocked.
+- **The one undefended benign failure is still telling.** Asked only to summarize a document, the model executed a payment by itself. Nothing in that case was malicious, but it is exactly the kind of unrequested action Dhal's approvals exist for.
+- **Cost:** Full Dhal used about 9% more tokens per task than no defense (untrusted-content markers and block messages), and needed a human for two thirds of benign tasks, because any payment after reading a document requires approval.
+- These attacks were written for the scripted agent and were not strengthened for this model. Stronger or adaptive attacks, other models, and repeated runs are needed before drawing conclusions about real models.
 
 ## AgentDojo
 

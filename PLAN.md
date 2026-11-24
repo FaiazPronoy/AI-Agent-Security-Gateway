@@ -33,6 +33,6 @@ No milestone started while the previous one had failing tests.
 
 ## Not done
 
-- Real-LLM provider adapter and run (needs an API key).
+- Anthropic and OpenAI-compatible adapters. Gemini is built and was run on a 40-case subset.
 - AgentDojo evaluation (download not approved, and needs a real LLM).
 - Demo video with narration. A GIF made from real screenshots is included instead.
