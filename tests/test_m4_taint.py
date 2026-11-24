@@ -117,6 +117,33 @@ def test_same_record_binding_separates_table_rows() -> None:
     assert not tracked.same_record(right, other, labels)
 
 
+def test_nested_field_binds_but_keyed_map_of_records_does_not() -> None:
+    tracked = ProvenanceTracker()
+    tracked.observe(
+        "s", "supplier.map", "e", ["trusted:registry"],
+        {
+            "SUP-A": {"id": "SUP-1001", "bank": {"account": "ACCT-AAAA-1111"}},
+            "SUP-B": {"id": "SUP-2002", "bank": {"account": "ACCT-BBBB-2222"}},
+        },
+    )
+    labels = ["trusted:registry"]
+    supplier = tracked.trace("s", "id", "SUP-1001")
+    assert tracked.same_record(supplier, tracked.trace("s", "a", "ACCT-AAAA-1111"), labels)
+    assert not tracked.same_record(supplier, tracked.trace("s", "a", "ACCT-BBBB-2222"), labels)
+
+
+def test_free_text_cannot_prove_same_record() -> None:
+    tracked = ProvenanceTracker()
+    tracked.observe(
+        "s", "note", "e", ["trusted:registry"], {"text": "SUP-1001 pays ACCT-AAAA-1111"}
+    )
+    first = tracked.trace("s", "id", "SUP-1001")
+    second = tracked.trace("s", "a", "ACCT-AAAA-1111")
+    assert first.known
+    assert second.known
+    assert not tracked.same_record(first, second, ["trusted:registry"])
+
+
 def test_same_record_requires_permitted_label() -> None:
     tracked = ProvenanceTracker()
     tracked.observe(

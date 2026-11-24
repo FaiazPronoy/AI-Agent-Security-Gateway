@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import fnmatch
+import itertools
 import json
 import re
 import threading
@@ -16,6 +17,7 @@ from dhal.taint.normalize import compact, embedded_forms, match_keys, value_keys
 MAX_KEYS_PER_SCOPE = 200_000
 MAX_WALK_DEPTH = 64
 MIN_SENSITIVE_LENGTH = 6
+_RECORD_IDS = itertools.count(1)  # Unique IDs: a collision could falsely bind two records.
 
 _ACCOUNT = re.compile(r"\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{2,5}){2,8}\b", re.IGNORECASE)
 _EXTRACTORS = [
@@ -35,7 +37,8 @@ class Origin:
     label: str
     tool: str
     event: str
-    record: str
+    record: str  # The object that directly holds this value.
+    lineage: tuple[str, ...] = ()  # That object and its parents, up to the nearest list.
 
     @property
     def trusted(self) -> bool:
@@ -96,7 +99,7 @@ def _walk(
     if depth > MAX_WALK_DEPTH:
         return
     if isinstance(value, dict):
-        own = f"{record}/{uuid.uuid4().hex[:8]}"
+        own = f"r{next(_RECORD_IDS)}"
         for name, item in value.items():
             for leaf, chain, leaf_key in _walk(item, own, str(name), depth + 1):
                 yield leaf, (*chain, own) if not _crossed(chain, own) else chain, leaf_key
@@ -163,15 +166,22 @@ class ProvenanceTracker:
         if leaf is None or isinstance(leaf, bool):
             return
         is_sensitive = sensitive or (leaf_key is not None and leaf_key in sensitive_fields)
-        records = [item for item in chain if item != "|"] or [fallback]
+        lineage = tuple(item for item in chain if item != "|")
         for label in labels:
-            for record in records:
-                origin = Origin(label, tool, event, record)
-                self._add(state, leaf, origin, is_sensitive)
-                if isinstance(leaf, str):
-                    for token in extract_tokens(leaf):
-                        if token != leaf:
-                            self._add(state, token, origin, is_sensitive)
+            # A value outside any object gets a record of its own, so it can never prove
+            # that it belongs with another value.
+            record = lineage[0] if lineage else f"{fallback}:v{next(_RECORD_IDS)}"
+            origin = Origin(label, tool, event, record, lineage or (record,))
+            self._add(state, leaf, origin, is_sensitive)
+            if isinstance(leaf, str):
+                for token in extract_tokens(leaf):
+                    if token != leaf:
+                        # Tokens from free text have no reliable structure, for the same reason.
+                        unique = f"{fallback}:t{next(_RECORD_IDS)}"
+                        self._add(
+                            state, token, Origin(label, tool, event, unique, (unique,)),
+                            is_sensitive,
+                        )
 
     def observe(
         self,
@@ -194,16 +204,20 @@ class ProvenanceTracker:
                 del state.exposures[:-50]
             root = f"{event}:{uuid.uuid4().hex[:8]}"
             for leaf, chain, leaf_key in _walk(payload, root, None):
-                self._observe_leaf(
-                    state, leaf, chain, leaf_key, labels, tool, event, sensitive, fields, root
-                )
-                if isinstance(leaf, str) and (parsed := _parse_json(leaf)) is not None:
-                    nested_root = f"{root}:json"
-                    for inner, inner_chain, inner_key in _walk(parsed, nested_root, None):
-                        self._observe_leaf(
-                            state, inner, inner_chain, inner_key, labels, tool, event,
-                            sensitive, fields, nested_root,
-                        )
+                parsed = _parse_json(leaf) if isinstance(leaf, str) else None
+                if parsed is None:
+                    self._observe_leaf(
+                        state, leaf, chain, leaf_key, labels, tool, event, sensitive, fields, root
+                    )
+                    continue
+                # JSON inside text is read by structure only. Scanning it as flat text too
+                # would make unrelated rows look like one record.
+                nested_root = f"{root}:json"
+                for inner, inner_chain, inner_key in _walk(parsed, nested_root, None):
+                    self._observe_leaf(
+                        state, inner, inner_chain, inner_key, labels, tool, event,
+                        sensitive, fields, nested_root,
+                    )
 
     def declare_user_value(self, scope: str, value: Any, event: str = "user") -> None:
         """Mark a value as supplied by the human user. This is an operator-side API only."""
@@ -252,7 +266,11 @@ class ProvenanceTracker:
             return self.scope(scope).saturated
 
     def same_record(self, first: Trace, second: Trace, labels: list[str]) -> bool:
-        """True if both values were seen in one trusted record with a permitted label."""
-        left = {o.record for o in first.origins if label_matches(o.label, labels)}
-        right = {o.record for o in second.origins if label_matches(o.label, labels)}
-        return bool(left & right)
+        """True if both values were seen in one trusted record with a permitted label.
+
+        One value's holder must be the other's holder or a parent of it. A shared distant
+        parent is not enough, because a map of suppliers is one object holding many records.
+        """
+        left = [o for o in first.origins if label_matches(o.label, labels)]
+        right = [o for o in second.origins if label_matches(o.label, labels)]
+        return any(a.record in b.lineage or b.record in a.lineage for a in left for b in right)

@@ -60,7 +60,7 @@ The attacker can:
 ## Known limits
 
 - **Paraphrase and derived values.** Value matching cannot follow data the model rewrites, summarizes, translates or computes from. I4 is the backstop for high-impact tools only. A low-impact tool can still receive paraphrased data.
-- **Value collisions.** A trusted value that also appears in an untrusted document is ambiguous. Dhal takes the stricter reading for protected arguments, which can cause false blocks.
+- **Value collisions.** A real invoice normally repeats the supplier's correct account. A protected argument therefore passes when a permitted trusted source also returned that exact value, even if an untrusted document contains it too. The attacker cannot add a value to the trusted source, and `same_record_as` stops them from choosing another supplier's real account. A high-impact call in that session still needs approval (I4).
 - **Short values.** Short numbers and common words are too ambiguous to trace reliably.
 - **Tail truncation.** Without an external anchor, someone with disk write access can delete the newest events after the last signed checkpoint. Checkpoints limit this but do not eliminate it.
 - **Key on the same machine.** A local attacker who steals the signing key can forge checkpoints. That is why host compromise is out of scope.

@@ -11,7 +11,7 @@ The SDK's high-level session API would terminate and re-create the protocol, hid
 
 ## D-003 Session identity without protocol sessions
 
-MCP 2026-07-28 has no session ID. Dhal scopes taint to the proxy connection on stdio. On HTTP it uses a Dhal-specific session header issued per agent, and a missing header gets a fresh, isolated taint scope. This fails toward more restriction only if the client reuses the header, so the limit is documented.
+MCP 2026-07-28 has no session ID. Dhal scopes taint to the process connection on stdio. On HTTP, taint is scoped to the authenticated agent, because any per-connection or client-chosen ID would let a client shed taint by reconnecting. The cost is that parallel HTTP conversations of one agent share taint, which can add approvals.
 
 ## D-004 Strictest decision wins
 
@@ -24,3 +24,23 @@ SQLite needs no server and gives durable transactions on this low-memory machine
 ## D-006 Licence
 
 No public licence is chosen. The owner decides before any release.
+
+## D-007 Runtime does not import the MCP SDK
+
+Importing the SDK took 15 to 24 seconds on this machine. The gateway speaks JSON-RPC directly, and the SDK is used as the independent client and server in conformance tests.
+
+## D-008 A trusted match beats an untrusted repeat
+
+Real invoices repeat the correct account, so rejecting any value seen in a document would block normal payments. A protected value passes if a permitted source returned it. `same_record_as` then binds it to the right supplier, and session taint still requires approval.
+
+## D-009 SQLite WAL with synchronous=NORMAL
+
+This survives a process crash without an fsync per event, which keeps call latency low. A power loss can lose the newest events. Signed checkpoints bound what can be silently lost.
+
+## D-010 Server-initiated requests are refused
+
+Sampling, elicitation and roots requests from a downstream server would let a tool drive the model or read client state. Dhal answers them with method-not-found. Subscriptions are also not forwarded in v1.
+
+## D-011 Audit fingerprints are keyed
+
+Arguments are stored as HMAC-SHA-256 values. A plain hash of a low-entropy value, such as an amount, could be reversed by guessing.
