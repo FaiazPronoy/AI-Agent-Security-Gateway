@@ -1,32 +1,38 @@
 # Plan
 
-No milestone starts while the previous one has failing tests.
+No milestone started while the previous one had failing tests.
 
-| Milestone | Scope | Proof |
-|---|---|---|
-| M0 | Research, threat model, spec, repo | Docs committed |
-| M1 | MCP proxy | Official SDK client passes through Dhal on stdio and HTTP |
-| M2 | Signed manifests, drift | Rug-pull test |
-| M3 | Policy engine | Policy tests with explanations |
-| M4 | Taint and sinks | Provenance tests |
-| M5 | Approvals, audit | Argument-swap and tamper tests |
-| M6 | Finance demo | Captured run with and without Dhal |
-| M7 | DhalBench | Saved result files |
-| M8 | Dashboard | Desktop and phone screenshots |
-| M9 | Hardening | Fuzz, concurrency, fail-closed tests |
-| M10 | Docs and evidence | `docs/FINAL_REPORT.md` |
+| Milestone | Scope | Status | Proof |
+|---|---|---|---|
+| M0 | Research, threat model, spec, repo | Done | `docs/research.md`, `docs/threat-model.md`, `SPEC.md` |
+| M1 | MCP proxy | Done | `tests/test_m1_proxy.py`, `evidence/m1-sdk-conformance.txt` |
+| M2 | Signed manifests, drift | Done | `tests/test_m2_manifest.py` |
+| M3 | Policy engine | Done | `tests/test_m3_policy.py` |
+| M4 | Taint and sinks | Done | `tests/test_m4_taint.py`, `tests/test_m5_enforcement.py` |
+| M5 | Approvals, audit | Done | `tests/test_m5_enforcement.py` |
+| M6 | Finance demo | Done | `evidence/demo-run.txt` |
+| M7 | DhalBench | Done, scripted agent only | `evidence/bench/full-seed42.md` |
+| M8 | Dashboard | Done | `evidence/screenshots/` |
+| M9 | Hardening | Done | `tests/test_m9_hardening.py` |
+| M10 | Docs and evidence | Done | `docs/FINAL_REPORT.md` |
 
 ## Definition of Done
 
-- [ ] Real MCP client works through Dhal
-- [ ] Rug-pull tool change is caught
-- [ ] Finance attack succeeds without Dhal and is blocked with Dhal
-- [ ] Provenance graph explains the block
-- [ ] Altered approval arguments are rejected
-- [ ] Audit tampering is detected
-- [ ] DhalBench reproduces from one command
-- [ ] Attack success and benign utility are both reported honestly
-- [ ] Dashboard checked with real desktop and phone screenshots
-- [ ] Tests, ruff, mypy and web build pass
-- [ ] Runs with no API key and without Docker
-- [ ] Nothing was pushed, deployed or published
+- [x] Real MCP client works through Dhal
+- [x] Rug-pull tool change is caught
+- [x] Finance attack succeeds without Dhal and is blocked with Dhal
+- [x] Provenance graph explains the block
+- [x] Altered approval arguments are rejected
+- [x] Audit tampering is detected
+- [x] DhalBench reproduces from one command
+- [x] Attack success and benign utility are both reported honestly
+- [x] Dashboard checked with real desktop and phone screenshots
+- [x] Tests, ruff, mypy and web build pass
+- [x] Runs with no API key and without Docker
+- [x] Nothing was pushed, deployed or published
+
+## Not done
+
+- Real-LLM provider adapter and run (needs an API key).
+- AgentDojo evaluation (download not approved, and needs a real LLM).
+- Demo video with narration. A GIF made from real screenshots is included instead.
