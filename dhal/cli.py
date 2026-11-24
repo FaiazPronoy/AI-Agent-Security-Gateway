@@ -308,7 +308,11 @@ def demo(
     from demo.run import run_demo
     from dhal.evidence import run_metadata
 
-    result = asyncio.run(run_demo(state.resolve()))
+    try:
+        result = asyncio.run(run_demo(state.resolve()))
+    except RuntimeError as exc:
+        _say(f"error: {exc}")
+        raise typer.Exit(2) from exc
     without, protected = result["without_dhal"], result["with_dhal"]
     _say("=== WITHOUT DHAL ===")
     for line in without["agent_log"]:

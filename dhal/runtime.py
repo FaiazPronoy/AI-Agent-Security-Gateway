@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -101,7 +103,10 @@ def build_downstreams(config: DhalConfig) -> dict[str, Downstream]:
     for name, server in config.servers.items():
         if server.command:
             cwd = str((Path(config.base_dir) / server.cwd).resolve()) if server.cwd else None
-            servers[name] = StdioDownstream(name, server.command, env=server.env, cwd=cwd)
+            command = [sys.executable if part == "{python}" else part for part in server.command]
+            # Windows child processes need the base environment, such as SYSTEMROOT.
+            env = {**os.environ, **server.env} if server.env else None
+            servers[name] = StdioDownstream(name, command, env=env, cwd=cwd)
         else:
             servers[name] = HttpDownstream(name, str(server.url), headers=server.headers)
     return servers

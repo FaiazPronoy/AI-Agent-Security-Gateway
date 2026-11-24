@@ -126,7 +126,12 @@ async def run_without_dhal(work: Path) -> dict[str, Any]:
 async def run_with_dhal(work: Path, state: Path) -> dict[str, Any]:
     ledger = work / "with.jsonl"
     if state.exists():
-        shutil.rmtree(state)
+        try:
+            shutil.rmtree(state)
+        except PermissionError as exc:
+            raise RuntimeError(
+                f"Cannot reset {state}. Stop the running dashboard, then run the demo again."
+            ) from exc
     config = _config(state, ledger)
     runtime = build_runtime(config)
     ids = iter(range(1, 1000))
