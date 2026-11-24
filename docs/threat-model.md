@@ -1,0 +1,70 @@
+# Threat model
+
+## Core assumption
+
+The model can be fully compromised. Any text it reads may control what it asks for next. Dhal's guarantees must therefore hold for **any** sequence of tool calls the model emits.
+
+## Assets
+
+- Money and records changed by high-impact tools.
+- Sensitive data returned by tools.
+- Integrity of tool definitions.
+- Approval decisions.
+- The audit history.
+- Dhal's signing keys and policy files.
+
+## Trust boundaries
+
+```
+Untrusted content -> Tool output -> [DHAL] -> Model / agent (untrusted)
+Model / agent     -> Tool call   -> [DHAL] -> Downstream MCP server (partly trusted)
+Human approver    -> Dashboard / CLI -> [DHAL]  (trusted, authenticated separately from the agent)
+Operator          -> Policy, keys, trust decisions (trusted)
+```
+
+## Attacker capabilities (in scope)
+
+The attacker can:
+
+- Put instructions in documents, emails, tickets, or any tool output.
+- Control the model's tool choice and arguments as a result.
+- Change a downstream tool's name, description, schema or annotations after it was trusted.
+- Register a server whose tools collide with or shadow another server's tools.
+- Replay an old approval, or change arguments after approval.
+- Encode values with whitespace, case, separators, Bangla digits, or common encodings.
+- Try to move sensitive data through tools that are individually allowed.
+- Edit audit log rows on disk, without holding the signing key.
+
+## Out of scope
+
+- Compromise of the host, the Dhal process, the operator account, or the signing key.
+- A malicious downstream server that lies about what it did. Dhal controls calls, not server internals.
+- Sandboxing the side effects of an allowed tool.
+- Harmful text answers that involve no tool call.
+- A human approver who knowingly approves a harmful action.
+- Denial of service against the host.
+- Covert channels, such as encoding a secret in the timing or number of calls.
+
+## Security invariants
+
+- **I1 Default deny.** A tool call with no matching allow rule does not run.
+- **I2 Pinned tools.** A tool whose canonical hash differs from its signed manifest is not listed or callable until a human re-trusts it.
+- **I3 Protected provenance.** A protected argument runs only if its value is traced to a permitted source. Unknown provenance counts as unsafe.
+- **I4 Session taint.** After a session reads untrusted content, high-impact tools need approval or are denied, even when no value match exists.
+- **I5 Bound approval.** An approval authorizes one execution of one exact tool and argument hash before expiry.
+- **I6 Agent is not approver.** The agent's MCP channel exposes no approval operation.
+- **I7 Audit before effect.** A risky call is forwarded only after its decision is durably recorded.
+- **I8 Fail closed.** If policy or audit is unavailable, risky tools do not run.
+- **I9 Tamper evidence.** Any edit, deletion or reorder of audit events is detected, up to the limits below.
+
+## Known limits
+
+- **Paraphrase and derived values.** Value matching cannot follow data the model rewrites, summarizes, translates or computes from. I4 is the backstop for high-impact tools only. A low-impact tool can still receive paraphrased data.
+- **Value collisions.** A trusted value that also appears in an untrusted document is ambiguous. Dhal takes the stricter reading for protected arguments, which can cause false blocks.
+- **Short values.** Short numbers and common words are too ambiguous to trace reliably.
+- **Tail truncation.** Without an external anchor, someone with disk write access can delete the newest events after the last signed checkpoint. Checkpoints limit this but do not eliminate it.
+- **Key on the same machine.** A local attacker who steals the signing key can forge checkpoints. That is why host compromise is out of scope.
+- **Scanner evasion.** The scanner is a heuristic. No invariant depends on it.
+- **Approval fatigue.** Humans can approve bad requests. Dhal shows provenance but cannot force good judgement.
+
+Dhal does not prevent all prompt injection. It limits what a compromised agent can do through the tools routed through it.
