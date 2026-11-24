@@ -162,6 +162,7 @@ class DhalEngine:
                     "added": report["added"],
                     "removed": report["removed"],
                     "changed": sorted(report["changed"]),
+                    "diff": report["changed"],
                     "collisions": report["collisions"],
                     "scanner": {name: found for name, found in warnings.items() if found},
                 }
@@ -220,7 +221,9 @@ class DhalEngine:
                 for origin in trace.origins:
                     graph.source(origin, node, trace.match)
                 if accepted:
-                    for other in spec.same_record_as or []:
+                    # A value the human typed needs no registry record to vouch for it.
+                    declared = any(origin.label == "trusted:user" for origin in accepted)
+                    for other in [] if declared else spec.same_record_as or []:
                         found, other_value = get_argument(arguments, other)
                         other_trace = (
                             self.tracker.trace(scope, other, other_value)

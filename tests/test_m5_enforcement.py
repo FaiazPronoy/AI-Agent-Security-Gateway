@@ -109,6 +109,23 @@ async def test_session_taint_covers_paraphrased_values(world: World) -> None:
     assert world.effects("mail.send") == []
 
 
+async def test_host_declared_user_value_passes_provenance() -> None:
+    policy = POLICY.replace(
+        'must_come_from: ["trusted:supplier_registry"]\n            same_record_as',
+        'must_come_from: ["trusted:supplier_registry", "trusted:user"]\n            same_record_as',
+    )
+    world = build_world(policy)
+    session = world.session()
+    await world.call(session, "registry.lookup", {"name": "Acme"})
+    typed = {**SAFE, "account": "BD77-USER-TYPED-4242"}
+    blocked = await world.call(session, "pay.create", typed)
+    assert "provenance_unknown" in outcome_codes(blocked)
+    world.engine.tracker.declare_user_value("s1", "BD77-USER-TYPED-4242")
+    needs_human = await world.call(session, "pay.create", typed)
+    assert "provenance_unknown" not in outcome_codes(needs_human)
+    assert world.effects("pay.create") == []
+
+
 async def test_clean_session_can_use_allowed_sink(world: World) -> None:
     session = world.session()
     response = await world.call(session, "mail.send", {"to": "a@b.test", "body": "hello there"})
