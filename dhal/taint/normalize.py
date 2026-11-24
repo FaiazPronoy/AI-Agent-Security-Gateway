@@ -21,7 +21,7 @@ CONFUSABLES = str.maketrans(
 )
 _NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d+)?|\.\d+)")
 _GROUPED = re.compile(r"[+-]?\d{1,3}(?:,\d{2,3})+(?:\.\d+)?")
-_ENCODED_TOKEN = re.compile(r"[A-Za-z0-9+/_%=-]{8,}")
+_ENCODED_TOKEN = re.compile(r"(?:%[0-9A-Fa-f]{2}|[A-Za-z0-9+/_.~-]){8,}={0,2}")
 MIN_NUMBER_DIGITS = 3
 MIN_TEXT_LENGTH = 4
 

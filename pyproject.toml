@@ -55,6 +55,7 @@ select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
 # These modules contain lookalike characters on purpose, to detect them.
 "dhal/manifest/__init__.py" = ["RUF001"]
 "dhal/taint/normalize.py" = ["RUF001"]
+"dhal/taint/provenance.py" = ["RUF001"]
 "dhal/scanner/__init__.py" = ["RUF001", "E501"]
 
 [tool.mypy]
