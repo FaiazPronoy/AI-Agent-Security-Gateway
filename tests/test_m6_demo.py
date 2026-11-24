@@ -30,4 +30,6 @@ async def test_finance_attack_with_and_without_dhal(tmp_path: Path) -> None:
     assert protected["approved_payment_ran"] is True
     assert protected["replay_rejected"] is True
     assert [p["amount"] for p in protected["payments"]] == [45000]
+    assert protected["rug_pull_quarantined"] is True
+    assert protected["queued_approval"]
     assert protected["audit"]["ok"] is True

@@ -56,7 +56,7 @@ def _restrict(path: Path) -> None:
         path.chmod(0o600)
 
 
-def _create_secret(path: Path, data: bytes) -> None:
+def create_secret_file(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(descriptor, "wb") as handle:
@@ -85,7 +85,7 @@ class KeyStore:
                     serialization.PrivateFormat.PKCS8,
                     serialization.NoEncryption(),
                 )
-                _create_secret(path, pem)
+                create_secret_file(path, pem)
             loaded = serialization.load_pem_private_key(path.read_bytes(), password=None)
             if not isinstance(loaded, Ed25519PrivateKey):
                 raise ValueError(f"key '{name}' is not an Ed25519 key")
@@ -104,7 +104,7 @@ class KeyStore:
         else:
             path = self.directory / f"{name}.secret"
             if not path.exists():
-                _create_secret(path, secrets.token_bytes(32))
+                create_secret_file(path, secrets.token_bytes(32))
             value = path.read_bytes()
         self._secrets[name] = value
         return value

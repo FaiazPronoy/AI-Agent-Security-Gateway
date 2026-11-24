@@ -350,8 +350,16 @@ def serve(
     import uvicorn
 
     from dhal.api import create_api
+    from dhal.api.app import load_or_create_token
 
-    uvicorn.run(create_api(state.resolve()), host=host, port=port)
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        _say("error: the dashboard only binds to loopback.")
+        raise typer.Exit(2)
+    directory = state.resolve()
+    directory.mkdir(parents=True, exist_ok=True)
+    token = load_or_create_token(directory)
+    _say(f"Dashboard: http://{host}:{port}/#token={token}")
+    uvicorn.run(create_api(directory, token=token), host=host, port=port, log_level="warning")
 
 
 @app.command()
