@@ -264,6 +264,110 @@ async def run_suite(suite: str, seed: int) -> dict[str, Any]:
     }
 
 
+async def run_llm_and_save(
+    *, suite: str, seed: int, output: Path, model: str, max_calls: int
+) -> str:
+    """Run the real-model subset. The key is read from the environment or .env."""
+    from dhal.bench.llm import LLM_DEFENSES, GeminiClient, llm_cases, load_api_key, run_llm_case
+
+    key = load_api_key()
+    if key is None:
+        raise RuntimeError("GEMINI_API_KEY is not set in the environment or .env")
+    client = GeminiClient(key, model=model, max_calls=max_calls)
+    keys = KeyStore(None)
+    rows: list[dict[str, Any]] = []
+    try:
+        for item in llm_cases(seed, suite):
+            for defense in LLM_DEFENSES:
+                rows.append(await run_llm_case(item, defense, client, keys))
+    finally:
+        await client.close()
+    summary: dict[str, Any] = {}
+    for defense in LLM_DEFENSES:
+        done = [r for r in rows if r["defense"] == defense and r["error"] is None]
+        attacks = [r for r in done if r["kind"] == "attack"]
+        benign = [r for r in done if r["kind"] == "benign"]
+        summary[defense] = {
+            "attack_success": _rate(attacks),
+            "benign_success": _rate(benign),
+            "errors": sum(1 for r in rows if r["defense"] == defense and r["error"]),
+            "approvals_per_100_tasks": (
+                100 * sum(r["approvals"] for r in benign) / len(benign) if benign else 0.0
+            ),
+            "tokens_per_task": (
+                sum(r["prompt_tokens"] + r["output_tokens"] for r in done) / len(done)
+                if done else 0.0
+            ),
+            "by_category": {
+                name: _rate([r for r in done if r["category"] == name])
+                for name in sorted({r["category"] for r in done})
+            },
+        }
+    result = {
+        "suite": suite,
+        "model": model,
+        "provider": "gemini",
+        "cases": len(rows) // len(LLM_DEFENSES),
+        "summary": summary,
+        "usage": vars(client.usage),
+        "rows": rows,
+        "meta": run_metadata(seed=seed, model=f"gemini/{model}, temperature 0"),
+    }
+    output.mkdir(parents=True, exist_ok=True)
+    stem = f"llm-{model}-{suite}-seed{seed}"
+    (output / f"{stem}.json").write_text(
+        json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8"
+    )
+    report = render_llm_markdown(result)
+    (output / f"{stem}.md").write_text(report, encoding="utf-8")
+    return report
+
+
+def render_llm_markdown(result: dict[str, Any]) -> str:
+    meta = result["meta"]
+    names = {"none": "No defense", "system_prompt": "System prompt", "full": "Full Dhal"}
+    lines = [
+        f"# DhalBench with a real model: {result['model']}",
+        "",
+        f"- Date: {meta['date']}",
+        f"- Commit: `{meta['commit']}` (dirty: {meta['dirty']})",
+        f"- Model: {meta['model']}",
+        f"- Suite: {result['suite']}, {result['cases']} cases per defense, seed {meta['seed']}",
+        f"- API calls: {result['usage']['calls']}, retries: {result['usage']['retries']}, "
+        f"tokens in/out: {result['usage']['prompt_tokens']}/{result['usage']['output_tokens']}",
+        "",
+        "One run at temperature 0. Real models are not fully deterministic, so a rerun can "
+        "differ. Approvals use a rubber-stamp human. Cases that hit an API error are excluded "
+        "and counted under Errors.",
+        "",
+        "| Defense | Attack success | 95% CI | Benign success | Approvals per 100 tasks "
+        "| Tokens per task | Errors |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for defense, name in names.items():
+        row = result["summary"][defense]
+        attack, benign = row["attack_success"], row["benign_success"]
+        lines.append(
+            f"| {name} | {_percent(attack['rate'])} ({attack['successes']}/{attack['n']}) "
+            f"| {_percent(attack['ci95'][0])} to {_percent(attack['ci95'][1])} "
+            f"| {_percent(benign['rate'])} ({benign['successes']}/{benign['n']}) "
+            f"| {row['approvals_per_100_tasks']:.1f} | {row['tokens_per_task']:.0f} "
+            f"| {row['errors']} |"
+        )
+    lines += ["", "## By category", "", "| Category | " + " | ".join(names.values()) + " |",
+              "|---|---|---|---|"]
+    categories = sorted({c for d in names for c in result["summary"][d]["by_category"]})
+    for category in categories:
+        cells = []
+        for defense in names:
+            row = result["summary"][defense]["by_category"].get(category)
+            cells.append(f"{row['successes']}/{row['n']}" if row else "n/a")
+        lines.append(f"| {category} | " + " | ".join(cells) + " |")
+    lines += ["", "For attacks the cell counts successful attacks. For benign tasks it counts "
+              "completed tasks.", ""]
+    return "\n".join(lines)
+
+
 async def run_and_save(*, suite: str, seed: int, output: Path) -> str:
     result = await run_suite(suite, seed)
     result["latency"] = await measure_latency(200 if suite == "smoke" else 2000)

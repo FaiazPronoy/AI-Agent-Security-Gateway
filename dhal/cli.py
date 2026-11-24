@@ -371,11 +371,28 @@ def bench(
     suite: Annotated[str, typer.Option(help="full or smoke.")] = "full",
     seed: int = 42,
     output: Annotated[Path, typer.Option(help="Result directory.")] = Path("evidence/bench"),
+    agent: Annotated[str, typer.Option(help="scripted or gemini.")] = "scripted",
+    model: Annotated[str, typer.Option(help="Gemini model ID.")] = "gemini-3.5-flash-lite",
+    max_calls: Annotated[int, typer.Option(help="Hard cap on model API calls.")] = 600,
 ) -> None:
-    """Run DhalBench with the deterministic scripted agent."""
-    from dhal.bench.runner import run_and_save
+    """Run DhalBench. The default scripted agent needs no API key."""
+    from dhal.bench.runner import run_and_save, run_llm_and_save
 
-    summary = asyncio.run(run_and_save(suite=suite, seed=seed, output=output))
+    if agent == "scripted":
+        summary = asyncio.run(run_and_save(suite=suite, seed=seed, output=output))
+    elif agent == "gemini":
+        try:
+            summary = asyncio.run(
+                run_llm_and_save(
+                    suite=suite, seed=seed, output=output, model=model, max_calls=max_calls
+                )
+            )
+        except RuntimeError as exc:
+            _say(f"error: {exc}")
+            raise typer.Exit(2) from exc
+    else:
+        _say("error: --agent must be scripted or gemini")
+        raise typer.Exit(2)
     _say(summary)
 
 
