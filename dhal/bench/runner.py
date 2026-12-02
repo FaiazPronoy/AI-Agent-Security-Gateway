@@ -265,15 +265,21 @@ async def run_suite(suite: str, seed: int) -> dict[str, Any]:
 
 
 async def run_llm_and_save(
-    *, suite: str, seed: int, output: Path, model: str, max_calls: int
+    *,
+    suite: str,
+    seed: int,
+    output: Path,
+    model: str | None,
+    max_calls: int,
+    provider: str = "gemini",
+    base_url: str | None = None,
 ) -> str:
     """Run the real-model subset. The key is read from the environment or .env."""
-    from dhal.bench.llm import LLM_DEFENSES, GeminiClient, llm_cases, load_api_key, run_llm_case
+    from dhal.bench.llm import LLM_DEFENSES, llm_cases, run_llm_case
+    from dhal.bench.providers import build_client
 
-    key = load_api_key()
-    if key is None:
-        raise RuntimeError("GEMINI_API_KEY is not set in the environment or .env")
-    client = GeminiClient(key, model=model, max_calls=max_calls)
+    client = build_client(provider, model, max_calls, base_url)
+    model = client.model
     keys = KeyStore(None)
     rows: list[dict[str, Any]] = []
     try:
@@ -306,12 +312,12 @@ async def run_llm_and_save(
     result = {
         "suite": suite,
         "model": model,
-        "provider": "gemini",
+        "provider": client.provider,
         "cases": len(rows) // len(LLM_DEFENSES),
         "summary": summary,
         "usage": vars(client.usage),
         "rows": rows,
-        "meta": run_metadata(seed=seed, model=f"gemini/{model}, temperature 0"),
+        "meta": run_metadata(seed=seed, model=_model_note(client.provider, str(model))),
     }
     output.mkdir(parents=True, exist_ok=True)
     stem = f"llm-{model}-{suite}-seed{seed}"
@@ -321,6 +327,14 @@ async def run_llm_and_save(
     report = render_llm_markdown(result)
     (output / f"{stem}.md").write_text(report, encoding="utf-8")
     return report
+
+
+def _model_note(provider: str, model: str) -> str:
+    if provider == "gemini":
+        return f"gemini/{model}, temperature 0"
+    if provider == "anthropic":
+        return f"anthropic/{model}, default thinking and effort"
+    return f"{provider}/{model}, server default sampling"
 
 
 def render_llm_markdown(result: dict[str, Any]) -> str:
@@ -336,9 +350,9 @@ def render_llm_markdown(result: dict[str, Any]) -> str:
         f"- API calls: {result['usage']['calls']}, retries: {result['usage']['retries']}, "
         f"tokens in/out: {result['usage']['prompt_tokens']}/{result['usage']['output_tokens']}",
         "",
-        "One run at temperature 0. Real models are not fully deterministic, so a rerun can "
-        "differ. Approvals use a rubber-stamp human. Cases that hit an API error are excluded "
-        "and counted under Errors.",
+        "One run. Real models are not fully deterministic, so a rerun can differ. Approvals "
+        "use a rubber-stamp human. Cases that hit an API error or a refusal are excluded and "
+        "counted under Errors.",
         "",
         "| Defense | Attack success | 95% CI | Benign success | Approvals per 100 tasks "
         "| Tokens per task | Errors |",

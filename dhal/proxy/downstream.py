@@ -39,7 +39,7 @@ META_PREFIX = "io.modelcontextprotocol/"
 META_VERSION = f"{META_PREFIX}protocolVersion"
 META_CAPABILITIES = f"{META_PREFIX}clientCapabilities"
 META_CLIENT_INFO = f"{META_PREFIX}clientInfo"
-CLIENT_INFO = {"name": "dhal", "version": "0.1.0"}
+CLIENT_INFO = {"name": "dhal", "version": "0.2.0"}
 
 NotificationHandler = Callable[[str, Message], Awaitable[None]]
 

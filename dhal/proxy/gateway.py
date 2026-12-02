@@ -36,7 +36,7 @@ from dhal.proxy.jsonrpc import (
 log = logging.getLogger("dhal.gateway")
 
 LEGACY_VERSIONS = (LEGACY_VERSION, "2025-06-18", "2025-03-26", "2024-11-05")
-SERVER_INFO = {"name": "dhal", "version": "0.1.0"}
+SERVER_INFO = {"name": "dhal", "version": "0.2.0"}
 SERVER_INFO_KEY = "io.modelcontextprotocol/serverInfo"
 MAX_LIST_PAGES = 100
 USER_INPUT_METHOD = "dhal/userInput"

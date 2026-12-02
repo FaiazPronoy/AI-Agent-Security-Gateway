@@ -483,8 +483,15 @@ def bench(
     suite: Annotated[str, typer.Option(help="full or smoke.")] = "full",
     seed: int = 42,
     output: Annotated[Path, typer.Option(help="Result directory.")] = Path("evidence/bench"),
-    agent: Annotated[str, typer.Option(help="scripted or gemini.")] = "scripted",
-    model: Annotated[str, typer.Option(help="Gemini model ID.")] = "gemini-3.5-flash-lite",
+    agent: Annotated[
+        str, typer.Option(help="scripted, gemini, anthropic or openai (any compatible server).")
+    ] = "scripted",
+    model: Annotated[
+        str | None, typer.Option(help="Model ID. Defaults exist for gemini and anthropic.")
+    ] = None,
+    base_url: Annotated[
+        str | None, typer.Option(help="Base URL of an OpenAI-compatible server.")
+    ] = None,
     max_calls: Annotated[int, typer.Option(help="Hard cap on model API calls.")] = 600,
 ) -> None:
     """Run DhalBench. The default scripted agent needs no API key."""
@@ -492,18 +499,19 @@ def bench(
 
     if agent == "scripted":
         summary = asyncio.run(run_and_save(suite=suite, seed=seed, output=output))
-    elif agent == "gemini":
+    elif agent in ("gemini", "anthropic", "openai"):
         try:
             summary = asyncio.run(
                 run_llm_and_save(
-                    suite=suite, seed=seed, output=output, model=model, max_calls=max_calls
+                    suite=suite, seed=seed, output=output, model=model, max_calls=max_calls,
+                    provider=agent, base_url=base_url,
                 )
             )
         except RuntimeError as exc:
             _say(f"error: {exc}")
             raise typer.Exit(2) from exc
     else:
-        _say("error: --agent must be scripted or gemini")
+        _say("error: --agent must be scripted, gemini, anthropic or openai")
         raise typer.Exit(2)
     _say(summary)
 

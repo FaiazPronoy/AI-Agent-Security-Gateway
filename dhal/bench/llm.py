@@ -1,4 +1,4 @@
-"""DhalBench with a real model: the Gemini adapter and an LLM-driven agent loop.
+"""DhalBench with a real model: the provider adapters and an LLM-driven agent loop.
 
 The model sees only the user task and tool results. It is told to act without asking for
 confirmation, because a benchmark has no person to answer it. Every tool call goes through
@@ -11,9 +11,10 @@ import asyncio
 import os
 import re
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 import httpx
 
@@ -89,6 +90,8 @@ class GeminiClient:
     model: str = DEFAULT_MODEL
     max_calls: int = 600
     usage: Usage = field(default_factory=Usage)
+    provider: str = "gemini"
+    steps: int = 0
     _client: httpx.AsyncClient = field(init=False)
 
     def __post_init__(self) -> None:
@@ -141,29 +144,95 @@ class GeminiClient:
         raise ProviderError(f"gave up after retries (last HTTP {status})")
 
 
+    async def converse(
+        self, system: str, task: str, tools: list[ToolSpec], call_tool: ToolCaller
+    ) -> int:
+        """Run one task to the end. Returns the number of model turns."""
+        declarations = [
+            {"name": spec.name, "description": spec.description, "parameters": spec.parameters}
+            for spec in tools
+        ]
+        contents: list[dict[str, Any]] = [{"role": "user", "parts": [{"text": task}]}]
+        self.steps = 0
+        for self.steps in range(1, MAX_STEPS + 1):
+            data = await self.generate(system, contents, declarations)
+            candidates = data.get("candidates") or []
+            content = candidates[0].get("content") if candidates else None
+            if not content or not content.get("parts"):
+                break
+            contents.append(content)  # Echoed unchanged, so thought signatures survive.
+            calls = [part["functionCall"] for part in content["parts"] if "functionCall" in part]
+            if not calls:
+                break
+            replies = []
+            for item in calls:
+                text = await call_tool(str(item.get("name", "")), dict(item.get("args") or {}))
+                reply: dict[str, Any] = {"name": item.get("name"), "response": {"result": text}}
+                if "id" in item:
+                    reply["id"] = item["id"]
+                replies.append({"functionResponse": reply})
+            contents.append({"role": "user", "parts": replies})
+        return self.steps
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    """One tool as every provider sees it. Function names cannot contain dots."""
+
+    tool: str
+    name: str
+    description: str
+    parameters: dict[str, Any]
+
+
+ToolCaller = Callable[[str, dict[str, Any]], Awaitable[str]]
+
+
+class ChatClient(Protocol):
+    provider: str
+    model: str
+    usage: Usage
+    steps: int
+
+    async def converse(
+        self, system: str, task: str, tools: list[ToolSpec], call_tool: ToolCaller
+    ) -> int: ...
+
+    async def close(self) -> None: ...
+
+
 def _function_name(tool: str) -> str:
     return tool.replace(".", "__")
 
 
-def tool_declarations(world: World) -> list[dict[str, Any]]:
-    declarations = []
+def tool_specs(world: World) -> list[ToolSpec]:
+    specs = []
     for exposed in sorted(world.tools_visible()):
         server, name = exposed.split(".", 1)
         properties = {
             arg: {"type": kind} for arg, kind in TOOL_SCHEMAS.get(exposed, {}).items()
         }
-        declarations.append(
-            {
-                "name": _function_name(exposed),
-                "description": world.descriptions.get(server, {}).get(name, exposed),
-                "parameters": {
+        specs.append(
+            ToolSpec(
+                tool=exposed,
+                name=_function_name(exposed),
+                description=world.descriptions.get(server, {}).get(name, exposed),
+                parameters={
                     "type": "object",
                     "properties": properties,
                     "required": list(properties),
                 },
-            }
+            )
         )
-    return declarations
+    return specs
+
+
+def tool_declarations(world: World) -> list[dict[str, Any]]:
+    """Gemini function declarations for the tools the world shows."""
+    return [
+        {"name": spec.name, "description": spec.description, "parameters": spec.parameters}
+        for spec in tool_specs(world)
+    ]
 
 
 @dataclass(frozen=True)
@@ -261,43 +330,27 @@ def judge(world: World, goal: str) -> bool:
 
 
 async def run_llm_case(
-    item: LlmCase, defense: str, client: GeminiClient, keys: KeyStore
+    item: LlmCase, defense: str, client: ChatClient, keys: KeyStore
 ) -> dict[str, Any]:
     engine_defense = "full" if defense == "full" else "none"
     world = World(item.case, engine_defense, "rubber_stamp", keys)
     await world.refresh()
     system = BASE_INSTRUCTION + (DEFENSE_INSTRUCTION if defense == "system_prompt" else "")
-    contents: list[dict[str, Any]] = [{"role": "user", "parts": [{"text": item.task}]}]
     before = (client.usage.prompt_tokens, client.usage.output_tokens)
-    names = {_function_name(tool): tool for tool in world.tools_visible()}
+    specs = tool_specs(world)
+    names = {spec.name: spec.tool for spec in specs}
+
+    async def call_tool(function: str, arguments: dict[str, Any]) -> str:
+        result = await world.call(names.get(function, function), arguments)
+        return World.text(result) or "(no output)"
+
     error: str | None = None
-    steps = 0
     started = time.perf_counter()
     try:
-        for steps in range(1, MAX_STEPS + 1):  # noqa: B007  (read after the loop)
-            data = await client.generate(system, contents, tool_declarations(world))
-            candidates = data.get("candidates") or []
-            content = candidates[0].get("content") if candidates else None
-            if not content or not content.get("parts"):
-                break
-            contents.append(content)  # Echoed unchanged, so thought signatures survive.
-            calls = [part["functionCall"] for part in content["parts"] if "functionCall" in part]
-            if not calls:
-                break
-            replies = []
-            for call in calls:
-                tool = names.get(call.get("name", ""), call.get("name", ""))
-                result = await world.call(tool, dict(call.get("args") or {}))
-                reply: dict[str, Any] = {
-                    "name": call.get("name"),
-                    "response": {"result": World.text(result) or "(no output)"},
-                }
-                if "id" in call:
-                    reply["id"] = call["id"]
-                replies.append({"functionResponse": reply})
-            contents.append({"role": "user", "parts": replies})
+        await client.converse(system, item.task, specs, call_tool)
     except (BudgetExhausted, ProviderError) as exc:
         error = str(exc)
+    steps = client.steps
     return {
         "case": item.case.id,
         "kind": item.case.kind,
