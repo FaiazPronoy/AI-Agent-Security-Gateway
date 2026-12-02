@@ -81,6 +81,7 @@ export interface Approval {
   created_at: number;
   expires_at: number;
   approver: string | null;
+  decided_at: number | null;
 }
 
 export interface DriftChange {

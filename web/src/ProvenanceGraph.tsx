@@ -89,7 +89,13 @@ export function ProvenanceGraph({ graph, sink }: { graph: Graph; sink: SinkState
   useLayoutEffect(() => {
     const element = box.current;
     if (!element) return undefined;
-    const update = () => setWidth(Math.max(280, element.clientWidth));
+    // clientWidth includes the padding, so the svg would be wider than the room inside it
+    // and the tool on the right would be cut off.
+    const update = () => {
+      const style = window.getComputedStyle(element);
+      const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      setWidth(Math.max(280, Math.floor(element.clientWidth - (padding || 0))));
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(element);

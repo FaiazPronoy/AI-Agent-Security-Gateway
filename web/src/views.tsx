@@ -35,11 +35,22 @@ const EVENT_NAMES: Record<string, string> = {
   manifest_invalid: "Manifest rejected",
   approval_decision: "Approval decided",
   content_access: "Content read",
+  user_input: "User request forwarded",
+  policy_loaded: "Policy loaded",
+  policy_rejected: "Policy edit rejected",
 };
+const ALARMS = new Set(["manifest_drift", "manifest_invalid", "policy_rejected", "tool_failed"]);
 
 function mainReason(body: DecisionBody): string {
-  const ranked = [...body.reasons].sort(
-    (a, b) => rank(b.outcome) - rank(a.outcome) || layerRank(b.layer) - layerRank(a.layer),
+  // Explain the outcome that happened. An approved call is "Allowed" because a person
+  // approved it, not because of the reason that first held it back.
+  const matching = body.reasons.filter((reason) => reason.outcome === body.effective);
+  const pool = matching.length > 0 ? matching : body.reasons;
+  const ranked = [...pool].sort(
+    (a, b) =>
+      Number(b.code === "approval_granted") - Number(a.code === "approval_granted") ||
+      rank(b.outcome) - rank(a.outcome) ||
+      layerRank(b.layer) - layerRank(a.layer),
   );
   return ranked[0]?.message ?? "";
 }
@@ -101,7 +112,9 @@ function EventRow({ event }: { event: AuditEvent }) {
       <div className="ledger-row quiet">
         <span className="mono muted seq">{event.seq}</span>
         <time className="muted">{formatTime(event.ts)}</time>
-        <span className="muted">{EVENT_NAMES[event.type] ?? event.type}</span>
+        <span className={ALARMS.has(event.type) ? "event-name deny-text" : "event-name"}>
+          {EVENT_NAMES[event.type] ?? event.type}
+        </span>
         <span className="mono tool">{tool}</span>
         <span />
       </div>
@@ -167,6 +180,39 @@ export function DecisionView({ id, token, onUnauthorized }: ViewProps & { id: st
   );
 }
 
+const DECIDED: Record<string, { word: string; outcome: Outcome }> = {
+  approved: { word: "Approved, not used yet", outcome: "approval" },
+  consumed: { word: "Approved and used", outcome: "allow" },
+  rejected: { word: "Rejected", outcome: "deny" },
+  expired: { word: "Expired", outcome: "deny" },
+};
+
+function History({ token, onUnauthorized }: ViewProps) {
+  const all = useResource<Approval[]>(token, "/api/approvals", onUnauthorized, 5000);
+  const decided = (all.data ?? []).filter((item) => item.status !== "pending").slice(0, 12);
+  if (!all.data || decided.length === 0) return null;
+  return (
+    <section className="history" aria-labelledby="history-title">
+      <h2 id="history-title">Recently decided</h2>
+      <ol className="ledger">
+        {decided.map((item) => {
+          const status = DECIDED[item.status] ?? { word: item.status, outcome: "deny" as Outcome };
+          return (
+            <li key={item.id}>
+              <div className="ledger-row">
+                <time className="muted">{formatTime(new Date((item.decided_at ?? item.created_at) * 1000).toISOString())}</time>
+                <span className={`badge ${status.outcome === "allow" ? "ok" : status.outcome === "approval" ? "wait" : "deny"}`}>{status.word}</span>
+                <span className="mono tool">{item.tool}</span>
+                <span className="reason">{item.approver ? `by ${item.approver}` : "no decision"}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 export function ApprovalsView({ token, onUnauthorized }: ViewProps) {
   const queue = useResource<Approval[]>(token, "/api/approvals?status=pending", onUnauthorized, 3000);
   const [approver, setApprover] = useState("");
@@ -203,6 +249,7 @@ export function ApprovalsView({ token, onUnauthorized }: ViewProps) {
           ))}
         </div>
       )}
+      <History token={token} onUnauthorized={onUnauthorized} />
     </section>
   );
 }
@@ -320,6 +367,19 @@ export function ManifestView({ token, onUnauthorized }: ViewProps) {
               </header>
               {event.body.added.length > 0 && <p><strong>Added:</strong> <span className="mono">{event.body.added.join(", ")}</span></p>}
               {event.body.removed.length > 0 && <p><strong>Removed:</strong> <span className="mono">{event.body.removed.join(", ")}</span></p>}
+              {(event.body.collisions ?? []).length > 0 && (
+                <>
+                  <p><strong>Name collisions across servers:</strong></p>
+                  <ul className="collisions">
+                    {event.body.collisions.map((item, index) => (
+                      <li key={index}>
+                        {item.kind === "lookalike" ? "Lookalike names" : "Same name"}:{" "}
+                        <span className="mono">{item.tools.join(", ")}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
               {Object.entries(event.body.diff ?? {}).map(([tool, changes]) => (
                 <div key={tool}>
                   <h2 className="mono">{tool}</h2>
@@ -473,8 +533,9 @@ export function BenchView({ token, onUnauthorized }: ViewProps) {
         </span>
       </header>
       <p className="lede">
-        Full Dhal lets {pct(full.attack_success.rate)} of attacks through with a human who approves
-        everything, and completes {pct(full.benign_success.rate)} of benign tasks. That utility cost is real.
+        With a human who approves everything, Full Dhal lets {pct(full.attack_success.rate)} of
+        attacks through and completes {pct(full.benign_success.rate)} of benign tasks. The cost is
+        a person: {full.approvals_per_100_tasks.toFixed(1)} approvals per 100 benign tasks.
       </p>
       <div className="table-wrap" tabIndex={0} role="region" aria-label="Benchmark results by defense">
         <table>
