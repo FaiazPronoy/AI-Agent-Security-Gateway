@@ -1,6 +1,6 @@
 # Final report
 
-Branch `build/v1`, version 0.2.0, 2026-12-02. Nothing was pushed, deployed or published, and the repository has no remote.
+Branch `main`, version 0.2.0, 2026-12-02. Nothing was pushed, deployed or published, and the repository has no remote.
 
 ## Incomplete
 
@@ -86,4 +86,4 @@ DhalBench full suite, seed 42, commit `79c3930`, 195 attacks and 105 benign task
 1. **Licence.** None is chosen, so no reuse rights are granted.
 2. **API budget** for real-model runs: the Anthropic and OpenAI adapters, a rerun of Gemini with v0.2, and repeated runs for confidence intervals.
 3. **Approval to download AgentDojo** for an external benchmark.
-4. **Whether to merge** `build/v1` into `main`, and whether to push to GitHub.
+4. **Whether to push** `main` to GitHub. The repository has no remote yet.
