@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 PARSE_ERROR = -32700
@@ -40,6 +41,23 @@ def _reject_constant(name: str) -> Any:
     raise ValueError(f"invalid JSON constant: {name}")
 
 
+_SURROGATE_ESCAPE = re.compile(rb"\\u[dD][89a-fA-F]", re.ASCII)
+
+
+def _has_lone_surrogate(value: Any) -> bool:
+    if isinstance(value, str):
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            return True
+        return False
+    if isinstance(value, dict):
+        return any(_has_lone_surrogate(k) or _has_lone_surrogate(v) for k, v in value.items())
+    if isinstance(value, list):
+        return any(_has_lone_surrogate(item) for item in value)
+    return False
+
+
 def parse_message(raw: bytes | str) -> Message:
     """Parse one JSON-RPC message. Raises RpcError for anything malformed."""
     if len(raw) > MAX_MESSAGE_BYTES:
@@ -48,6 +66,11 @@ def parse_message(raw: bytes | str) -> Message:
         value = json.loads(raw, parse_constant=_reject_constant)
     except (ValueError, RecursionError) as exc:
         raise RpcError(PARSE_ERROR, "invalid JSON") from exc
+    # JSON may escape half of a surrogate pair. Such a string cannot be encoded, hashed or
+    # forwarded, so it would reach the audit step and fail there. It is rejected here instead.
+    data = raw if isinstance(raw, bytes) else raw.encode("utf-8", "surrogatepass")
+    if _SURROGATE_ESCAPE.search(data) and _has_lone_surrogate(value):
+        raise RpcError(PARSE_ERROR, "invalid JSON: unpaired surrogate")
     if not isinstance(value, dict):
         raise RpcError(INVALID_REQUEST, "message must be a JSON object")
     if value.get("jsonrpc") != "2.0":

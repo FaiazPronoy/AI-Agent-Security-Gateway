@@ -162,6 +162,7 @@ class Gateway:
         self._resources: dict[str, str] = {}
         self._prompts: dict[str, tuple[str, str]] = {}
         self._sessions: dict[str, ClientSession] = {}
+        self._progress: dict[tuple[str, str | int], ClientSession] = {}
         for downstream in self.downstreams.values():
             downstream.on_notification = self._on_downstream_notification
 
@@ -184,9 +185,15 @@ class Gateway:
         if method == "notifications/tools/list_changed":
             self._routes_at = 0.0
         elif method == "notifications/progress":
-            for session in list(self._sessions.values()):
-                if session.send is not None:
-                    await session.send(message)
+            # Progress goes only to the session whose call carried this token. Sending it to
+            # every client would leak one agent's activity to another.
+            params = message.get("params")
+            token = params.get("progressToken") if isinstance(params, dict) else None
+            if not isinstance(token, str | int) or isinstance(token, bool):
+                return
+            session = self._progress.get((server, token))
+            if session is not None and session.send is not None:
+                await session.send(message)
 
     # ------------------------------------------------------------------ dispatch
 
@@ -393,6 +400,7 @@ class Gateway:
             raise RpcError(INVALID_PARAMS, f"unknown tool: {name}")
         forwarded = {k: v for k, v in params.items() if k != "name"}
         forwarded["name"] = route.name
+        progress_key = self._claim_progress(session, route.server, forwarded)
         try:
             result = await self.downstreams[route.server].request(
                 "tools/call", forwarded, self.call_timeout
@@ -400,7 +408,29 @@ class Gateway:
         except RpcError as exc:
             self.enforcer.on_call_failed(session, route, exc, outcome.context)
             raise
+        finally:
+            if progress_key is not None:
+                self._progress.pop(progress_key, None)
         return self.enforcer.after_call(session, route, arguments, result, outcome.context)
+
+    def _claim_progress(
+        self, session: ClientSession, server: str, forwarded: dict[str, Any]
+    ) -> tuple[str, str | int] | None:
+        """Remember which session asked for progress. A token in use is dropped, not shared."""
+        meta = forwarded.get("_meta")
+        if not isinstance(meta, dict) or "progressToken" not in meta:
+            return None
+        token = meta["progressToken"]
+        key = (server, token)
+        if (
+            isinstance(token, bool)
+            or not isinstance(token, str | int)
+            or key in self._progress
+        ):
+            forwarded["_meta"] = {k: v for k, v in meta.items() if k != "progressToken"}
+            return None
+        self._progress[key] = session
+        return key
 
     async def _resources_list(
         self, session: ClientSession, params: dict[str, Any]
