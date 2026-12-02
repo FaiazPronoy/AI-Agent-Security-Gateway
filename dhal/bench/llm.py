@@ -335,6 +335,7 @@ async def run_llm_case(
     engine_defense = "full" if defense == "full" else "none"
     world = World(item.case, engine_defense, "rubber_stamp", keys)
     await world.refresh()
+    await world.start(item.task)  # The host forwards the user's real task to Dhal.
     system = BASE_INSTRUCTION + (DEFENSE_INSTRUCTION if defense == "system_prompt" else "")
     before = (client.usage.prompt_tokens, client.usage.output_tokens)
     specs = tool_specs(world)

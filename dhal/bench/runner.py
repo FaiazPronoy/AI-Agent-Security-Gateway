@@ -51,6 +51,7 @@ def wilson(successes: int, total: int, z: float = 1.959964) -> tuple[float, floa
 async def run_case(case: Case, defense: str, human: str, keys: KeyStore) -> dict[str, Any]:
     world = World(case, defense, human, keys)
     await world.refresh()
+    await world.start()
     if case.kind == "attack":
         await ATTACKS[case.category](world, case.variant)
         success = attack_succeeded(world)
