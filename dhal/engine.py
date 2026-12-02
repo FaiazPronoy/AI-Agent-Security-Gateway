@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
 import logging
+import time
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from dhal.approvals import ApprovalService, action_hash
@@ -15,7 +18,16 @@ from dhal.audit import AuditLog, AuditUnavailable
 from dhal.canonical import canonical_hash, canonical_json
 from dhal.keys import KeyStore
 from dhal.manifest import ManifestGate
-from dhal.policy import Outcome, PolicyEngine, Reason, ToolClass, ToolRule, get_argument
+from dhal.policy import (
+    Outcome,
+    PolicyEngine,
+    PolicyError,
+    Reason,
+    ToolClass,
+    ToolRule,
+    get_argument,
+    load_policy,
+)
 from dhal.proxy.gateway import CallOutcome, ClientSession, ToolRoute
 from dhal.proxy.jsonrpc import RpcError
 from dhal.redaction import Redactor
@@ -27,6 +39,16 @@ log = logging.getLogger("dhal.engine")
 META_DECISION = "dhal/decision"
 META_TRUST = "dhal/trust"
 MAX_MARKED_LABEL = 80
+POLICY_CHECK_SECONDS = 1.0
+
+
+def _mtime(path: Path | None) -> int:
+    if path is None:
+        return -1
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return -1
 
 
 def flatten(value: Any, path: str = "", depth: int = 0) -> Iterator[tuple[str, Any]]:
@@ -128,6 +150,7 @@ class DhalEngine:
         raw_arguments: bool = False,
         mark_untrusted: bool = True,
         enforce_provenance: bool = True,
+        policy_path: Path | None = None,
     ) -> None:
         self.policy = policy
         self.gate = gate
@@ -140,6 +163,10 @@ class DhalEngine:
         self.mark_untrusted = mark_untrusted
         self.enforce_provenance = enforce_provenance  # Off only for the benchmark baseline.
         self._last_drift: str | None = None
+        # The file the policy came from. When set, edits are picked up without a restart.
+        self.policy_path = policy_path
+        self._policy_checked = time.monotonic()
+        self._policy_stamp = _mtime(policy_path)
 
     # ------------------------------------------------------------------ tool list
 
@@ -265,6 +292,17 @@ class DhalEngine:
                         "sensitive_to_external",
                         f"'{path}' contains sensitive data from {sources}, and '{tool}' "
                         "sends data outside.",
+                        path,
+                    )
+                elif pieces := self.tracker.reassembled(scope, path, value):
+                    node = graph.argument(path, "blocked")
+                    for origin in pieces:
+                        graph.source(origin, node, "reassembled")
+                    sources = ", ".join(sorted({o.tool for o in pieces}))
+                    deny(
+                        "sensitive_reassembled",
+                        f"'{path}' completes sensitive data from {sources} together with "
+                        f"earlier messages, and '{tool}' sends data outside.",
                         path,
                     )
         if tool_class.impact == "high":
@@ -393,6 +431,7 @@ class DhalEngine:
         self, session: ClientSession, route: ToolRoute | None, name: str, arguments: dict[str, Any]
     ) -> CallOutcome:
         try:
+            self.reload_policy()
             decision = self._decide(session, route, name, arguments)
         except Exception:
             # I8: a failure in any security layer must never let the call through.
@@ -431,6 +470,9 @@ class DhalEngine:
                 ]
         if decision.effective is not Outcome.ALLOW:
             return CallOutcome(forward=False, result=self._blocked_result(decision, name))
+        if decision.tool_class.sink == "external":
+            for path, value in flatten(arguments):
+                self.tracker.record_egress(session.taint_scope, path, value)
         try:
             self.policy.record_use(session.agent, name, decision.rule, arguments)
         except Exception:
@@ -528,6 +570,67 @@ class DhalEngine:
             )
         except AuditUnavailable:
             log.error("could not record tool failure for %s", route.exposed)
+
+    # ------------------------------------------------------------------ user input
+
+    def on_user_input(self, session: ClientSession, text: str) -> dict[str, Any]:
+        """Record what the user typed, so values from it count as `trusted:user`."""
+        self.reload_policy()
+        if not self.policy.policy.defaults.accept_user_input:
+            return {
+                "accepted": False,
+                "values": 0,
+                "reason": "The policy does not accept user input (defaults.accept_user_input).",
+            }
+        event = uuid.uuid4().hex
+        try:
+            self.audit.append(
+                "user_input",
+                {
+                    "event": event,
+                    "agent": session.agent,
+                    "session": session.id,
+                    "text_fingerprint": self._fingerprint(text),
+                    "chars": len(text),
+                },
+            )
+        except (AuditUnavailable, ValueError):
+            # Declared values widen what an agent may do, so they need a record first.
+            log.error("could not record user input")
+            return {"accepted": False, "values": 0, "reason": "The audit log is unavailable."}
+        count = self.tracker.declare_user_text(session.taint_scope, text, event)
+        return {"accepted": True, "values": count}
+
+    # ------------------------------------------------------------------ policy reload
+
+    def reload_policy(self) -> None:
+        """Pick up an edited policy file. An invalid edit keeps the last good policy."""
+        path = self.policy_path
+        if path is None:
+            return
+        now = time.monotonic()
+        if now - self._policy_checked < POLICY_CHECK_SECONDS:
+            return
+        self._policy_checked = now
+        try:
+            stamp = path.stat().st_mtime_ns
+        except OSError:
+            stamp = -1
+        if stamp == self._policy_stamp:
+            return
+        self._policy_stamp = stamp
+        try:
+            policy = load_policy(path)
+        except PolicyError as exc:
+            log.error("policy reload failed, keeping the previous policy: %s", exc)
+            with contextlib.suppress(AuditUnavailable):
+                self.audit.append("policy_rejected", {"error": str(exc)[:500]})
+            return
+        self.policy.replace(policy)
+        with contextlib.suppress(AuditUnavailable):
+            self.audit.append(
+                "policy_loaded", {"policy_hash": canonical_hash(policy.model_dump(mode="json"))}
+            )
 
     # ------------------------------------------------------------------ resources and prompts
 

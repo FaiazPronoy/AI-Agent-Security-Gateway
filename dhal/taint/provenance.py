@@ -63,12 +63,25 @@ class Trace:
         return bool(self.origins)
 
 
+MAX_EGRESS_CHARS = 16 * 1024
+MAX_EGRESS_PATHS = 32
+
+
+def _compact_leaf(value: Any) -> str:
+    if value is None or isinstance(value, bool) or not isinstance(value, str | int | float):
+        return ""
+    return compact(str(value))
+
+
 @dataclass
 class ScopeState:
     keys: dict[str, set[Origin]] = field(default_factory=dict)
     sensitive: dict[str, set[Origin]] = field(default_factory=dict)
     exposures: list[dict[str, str]] = field(default_factory=list)
     saturated: bool = False
+    # Compact text already sent to external sinks, per argument path, newest last. Lets
+    # Dhal see a secret that is sent in pieces, at the piece that completes it.
+    egress: dict[str, str] = field(default_factory=dict)
 
 
 def label_matches(label: str, patterns: list[str]) -> bool:
@@ -232,6 +245,16 @@ class ProvenanceTracker:
             state = self.scope(scope)
             self._add(state, value, Origin("trusted:user", "user", event, f"user:{event}"), False)
 
+    def declare_user_text(self, scope: str, text: str, event: str) -> int:
+        """Mark every identifier, amount, account, address and path in a user message."""
+        values = {token for token in extract_tokens(text) if value_keys(token)}
+        with self._lock:
+            state = self.scope(scope)
+            for value in values:
+                origin = Origin("trusted:user", "user", event, f"user:{event}")
+                self._add(state, value, origin, False)
+        return len(values)
+
     def trace(self, scope: str, argument: str, value: Any) -> Trace:
         with self._lock:
             state = self.scope(scope)
@@ -256,6 +279,8 @@ class ProvenanceTracker:
         if value is None or isinstance(value, bool):
             return []
         forms = embedded_forms(str(value))
+        # Reversed text is a one-step rewrite that costs an attacker nothing, so it is checked.
+        forms |= {form[::-1] for form in forms}
         with self._lock:
             state = self.scope(scope)
             hits: set[Origin] = set()
@@ -263,6 +288,38 @@ class ProvenanceTracker:
                 if any(key in form for form in forms):
                     hits |= origins
             return sorted(hits, key=lambda o: (o.label, o.tool, o.event, o.record))
+
+    def reassembled(self, scope: str, path: str, value: Any) -> list[Origin]:
+        """Sensitive values completed by this argument together with earlier sends.
+
+        Earlier text sent through the same argument path of an external sink is joined to the
+        new text. Only matches that end inside the new text count, so a send made before the
+        secret was ever read cannot block later, unrelated messages.
+        """
+        current = _compact_leaf(value)
+        if not current:
+            return []
+        with self._lock:
+            state = self.scope(scope)
+            earlier = state.egress.get(path, "")
+            hits: set[Origin] = set()
+            for key, origins in state.sensitive.items():
+                if len(key) < 2 or key in current:
+                    continue  # A whole value inside one message is sensitive_in's job.
+                if key in earlier[-(len(key) - 1):] + current:
+                    hits |= origins
+            return sorted(hits, key=lambda o: (o.label, o.tool, o.event, o.record))
+
+    def record_egress(self, scope: str, path: str, value: Any) -> None:
+        """Remember text that was allowed out through an external sink."""
+        text = _compact_leaf(value)
+        if not text:
+            return
+        with self._lock:
+            state = self.scope(scope)
+            if path not in state.egress and len(state.egress) >= MAX_EGRESS_PATHS:
+                state.egress.pop(next(iter(state.egress)))
+            state.egress[path] = (state.egress.get(path, "") + text)[-MAX_EGRESS_CHARS:]
 
     def exposed(self, scope: str) -> list[dict[str, str]]:
         with self._lock:

@@ -141,6 +141,10 @@ class Defaults(_Strict):
     on_untrusted_session: Literal["approval", "deny"] = "approval"
     resource_label: str = "untrusted:resource"
     prompt_label: str = "untrusted:prompt"
+    # Lets the client host send the user's own words with `dhal/userInput`, so values the
+    # user typed count as `trusted:user`. Off by default: turn it on only when the host,
+    # not the model, controls that channel.
+    accept_user_input: bool = False
 
 
 class Policy(_Strict):

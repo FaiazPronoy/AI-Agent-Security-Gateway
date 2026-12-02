@@ -161,6 +161,7 @@ def build_runtime(config: DhalConfig) -> Runtime:
         redactor=Redactor(config.redaction.patterns),
         raw_arguments=config.audit.raw_arguments,
         mark_untrusted=config.mark_untrusted,
+        policy_path=config.policy_path,
     )
     gateway = Gateway(
         build_downstreams(config),

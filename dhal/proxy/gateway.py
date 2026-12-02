@@ -39,6 +39,8 @@ LEGACY_VERSIONS = (LEGACY_VERSION, "2025-06-18", "2025-03-26", "2024-11-05")
 SERVER_INFO = {"name": "dhal", "version": "0.1.0"}
 SERVER_INFO_KEY = "io.modelcontextprotocol/serverInfo"
 MAX_LIST_PAGES = 100
+USER_INPUT_METHOD = "dhal/userInput"
+MAX_USER_INPUT_CHARS = 64 * 1024
 CAPABILITIES: dict[str, Any] = {
     "tools": {"listChanged": False},
     "resources": {"listChanged": False, "subscribe": False},
@@ -103,6 +105,8 @@ class Enforcer(Protocol):
         self, session: ClientSession, kind: str, server: str, ref: str, result: dict[str, Any]
     ) -> dict[str, Any]: ...
 
+    def on_user_input(self, session: ClientSession, text: str) -> dict[str, Any]: ...
+
 
 class PassthroughEnforcer:
     """No security checks. Used only to prove protocol transparency in tests."""
@@ -137,6 +141,9 @@ class PassthroughEnforcer:
         self, session: ClientSession, kind: str, server: str, ref: str, result: dict[str, Any]
     ) -> dict[str, Any]:
         return result
+
+    def on_user_input(self, session: ClientSession, text: str) -> dict[str, Any]:
+        return {"accepted": False, "values": 0, "reason": "no enforcer"}
 
 
 class Gateway:
@@ -259,12 +266,13 @@ class Gateway:
             "resources/read": self._resources_read,
             "prompts/list": self._prompts_list,
             "prompts/get": self._prompts_get,
+            USER_INPUT_METHOD: self._user_input,
         }
         handler = handlers.get(method)
         if handler is None:
             raise RpcError(METHOD_NOT_FOUND, f"method not found: {method}")
         result = await handler(session, params)
-        cacheable = method != "tools/call" and method != "prompts/get"
+        cacheable = method not in ("tools/call", "prompts/get", USER_INPUT_METHOD)
         return self._envelope(result, modern, cacheable=cacheable)
 
     @staticmethod
@@ -431,6 +439,18 @@ class Gateway:
             return None
         self._progress[key] = session
         return key
+
+    async def _user_input(
+        self, session: ClientSession, params: dict[str, Any]
+    ) -> dict[str, Any]:
+        """The client host passes on what the user typed. A model cannot send this method,
+        because it can only ask the host for tool calls."""
+        text = params.get("text")
+        if not isinstance(text, str) or not text.strip():
+            raise RpcError(INVALID_PARAMS, f"{USER_INPUT_METHOD} requires non-empty text")
+        if len(text) > MAX_USER_INPUT_CHARS:
+            raise RpcError(INVALID_PARAMS, "user input is too long")
+        return self.enforcer.on_user_input(session, text)
 
     async def _resources_list(
         self, session: ClientSession, params: dict[str, Any]
