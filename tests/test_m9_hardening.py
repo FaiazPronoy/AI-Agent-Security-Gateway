@@ -219,7 +219,7 @@ def test_concurrent_audit_writers_keep_one_valid_chain(tmp_path: Path) -> None:
     for thread in threads:
         thread.join()
     report = log.verify()
-    assert (report.ok, report.events, report.checkpoints) == (True, 400, 16)
+    assert (report.ok, report.events, report.checkpoints) == (True, 400, 17)
 
 
 def test_two_connections_share_one_chain(tmp_path: Path) -> None:

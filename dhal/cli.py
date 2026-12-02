@@ -277,6 +277,9 @@ def approvals_reject(
 def audit_verify(
     config: ConfigOption = DEFAULT_CONFIG,
     state: Annotated[Path | None, typer.Option(help="State directory to check.")] = None,
+    anchor: Annotated[
+        str | None, typer.Option(help="SEQ:HASH from `dhal audit anchor`, kept elsewhere.")
+    ] = None,
 ) -> None:
     """Verify the hash chain and signed checkpoints."""
     from dhal.audit import AuditLog
@@ -288,15 +291,48 @@ def audit_verify(
     if not database.exists():
         _say(f"error: no audit database at {database}")
         raise typer.Exit(2)
-    report = AuditLog(Store(database), KeyStore(directory / "keys")).verify()
-    if report.ok:
-        _say(
-            f"OK: {report.events} events, {report.checkpoints} signed checkpoints, "
-            f"{report.unsigned_tail} events after the last checkpoint."
-        )
-        return
-    _say(f"TAMPERED: first broken event {report.first_broken}: {report.reason}")
-    raise typer.Exit(1)
+    log = AuditLog(Store(database), KeyStore(directory / "keys"), checkpoint_every=None)
+    report = log.verify()
+    if not report.ok:
+        _say(f"TAMPERED: first broken event {report.first_broken}: {report.reason}")
+        raise typer.Exit(1)
+    if anchor is not None:
+        seq_text, _, digest = anchor.partition(":")
+        if not seq_text.isdigit() or not digest:
+            _say("error: --anchor must look like SEQ:HASH, as printed by `dhal audit anchor`")
+            raise typer.Exit(2)
+        if not log.matches_anchor(int(seq_text), digest):
+            _say(f"TAMPERED: event {seq_text} no longer matches the anchor kept elsewhere.")
+            raise typer.Exit(1)
+    _say(
+        f"OK: {report.events} events, {report.checkpoints} signed checkpoints, "
+        f"{report.unsigned_tail} events after the last checkpoint."
+    )
+    if anchor is not None:
+        _say(f"Anchor {anchor.partition(':')[0]} matches.")
+
+
+@audit_app.command("anchor")
+def audit_anchor(
+    config: ConfigOption = DEFAULT_CONFIG,
+    state: Annotated[Path | None, typer.Option(help="State directory to read.")] = None,
+) -> None:
+    """Print a signed copy of the newest event. Keep it off this machine."""
+    from dhal.audit import AuditLog
+    from dhal.keys import KeyStore
+    from dhal.store import Store
+
+    directory = state if state is not None else _load(config).state_path
+    database = directory / "dhal.db"
+    if not database.exists():
+        _say(f"error: no audit database at {database}")
+        raise typer.Exit(2)
+    head = AuditLog(Store(database), KeyStore(directory / "keys"), checkpoint_every=None).head()
+    if head is None:
+        _say("The audit log is empty.")
+        raise typer.Exit(1)
+    _say(json.dumps(head))
+    _say(f"Later, check it with: dhal audit verify --anchor {head['seq']}:{head['hash']}")
 
 
 @app.command()

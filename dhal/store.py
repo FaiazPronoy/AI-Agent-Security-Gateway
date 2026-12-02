@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import sqlite3
 import threading
 from pathlib import Path
@@ -70,6 +71,12 @@ class Store:
             self.db.execute("PRAGMA synchronous=NORMAL")
         self.db.execute("PRAGMA busy_timeout=2000")
         self.db.executescript(SCHEMA)
+        columns = {row["name"] for row in self.db.execute("PRAGMA table_info(audit_checkpoints)")}
+        if "every" not in columns:
+            # Added in v0.2: the signed checkpoint interval. Older rows keep NULL. Another
+            # process may add it at the same moment, which is not an error.
+            with contextlib.suppress(sqlite3.OperationalError):
+                self.db.execute("ALTER TABLE audit_checkpoints ADD COLUMN every INTEGER")
 
     def close(self) -> None:
         with self.lock:

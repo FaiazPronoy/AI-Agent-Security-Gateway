@@ -5,6 +5,7 @@ from __future__ import annotations
 import hmac
 import json
 import secrets
+import time
 from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import urlsplit
@@ -67,8 +68,21 @@ def create_api(
     operator_token = token or load_or_create_token(state)
     store = Store(state / "dhal.db")
     keys = KeyStore(state / "keys")
-    audit = AuditLog(store, keys)
+    audit = AuditLog(store, keys, checkpoint_every=None)
     approvals = ApprovalService(store, keys)
+    verified: dict[str, Any] = {"at": 0.0, "head": -1, "report": None}
+
+    def audit_report() -> dict[str, Any]:
+        # Walking the whole chain on every poll would grow with the log. The result is reused
+        # for a few seconds, and recomputed at once when a new event arrives.
+        with store.lock:
+            row = store.db.execute("SELECT COALESCE(MAX(seq), 0) AS head FROM audit_events")
+            head = int(row.fetchone()["head"])
+        now = time.monotonic()
+        if verified["report"] is None or head != verified["head"] or now - verified["at"] > 5:
+            verified.update(at=now, head=head, report=audit.verify().to_dict())
+        report: dict[str, Any] = verified["report"]
+        return report
     policy_file = policy_path or state / "policy.yaml"
     bench_file = bench_path or ROOT / "evidence" / "bench" / "full-seed42.json"
     dist = web_dist or ROOT / "web" / "dist"
@@ -112,7 +126,7 @@ def create_api(
             "approval": counts.get("approval", 0),
             "denied": counts.get("deny", 0),
             "pending_approvals": len(approvals.list("pending")),
-            "audit": audit.verify().to_dict(),
+            "audit": audit_report(),
         }
 
     @secured.get("/api/events")

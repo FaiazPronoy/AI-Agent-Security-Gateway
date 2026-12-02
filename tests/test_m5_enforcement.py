@@ -303,7 +303,7 @@ def drop_guards(store: Store) -> None:
 def test_clean_log_verifies() -> None:
     log, _ = filled_log()
     report = log.verify()
-    assert (report.ok, report.events, report.checkpoints, report.unsigned_tail) == (True, 25, 2, 5)
+    assert (report.ok, report.events, report.checkpoints, report.unsigned_tail) == (True, 25, 3, 5)
 
 
 def test_triggers_block_casual_edits() -> None:
@@ -349,7 +349,8 @@ def test_rehashed_forgery_is_caught_by_signed_checkpoint() -> None:
         )
         previous = digest
     report = log.verify()
-    assert (report.ok, report.first_broken) == (False, 10)
+    # The first event is always signed, so the forgery fails at event 1.
+    assert (report.ok, report.first_broken) == (False, 1)
 
 
 def test_truncation_before_checkpoint_is_detected() -> None:
