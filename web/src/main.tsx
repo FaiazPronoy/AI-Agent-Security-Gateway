@@ -159,6 +159,18 @@ function App() {
     setToken("");
     setNotice("Your operator token is no longer valid.");
   }, []);
+  useEffect(() => {
+    // Opening a new `dhal serve` link in a tab that already shows the console only changes
+    // the hash, so the token has to be picked up here as well as on first load.
+    const update = () => {
+      if (/token=/.test(window.location.hash)) {
+        setNotice(null);
+        setToken(readToken());
+      }
+    };
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
   return token ? <Console token={token} onUnauthorized={onUnauthorized} /> : <Gate onToken={setToken} notice={notice} />;
 }
 
