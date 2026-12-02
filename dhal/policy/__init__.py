@@ -60,6 +60,9 @@ class Constraint(_Strict):
     must_come_from: list[str] | None = None
     same_record_as: list[str] | None = None
     optional: bool = False
+    # What a failed value check leads to. "approval" asks a person instead of refusing,
+    # for example for a recipient outside the usual domains. Provenance rules always deny.
+    on_fail: Literal["deny", "approval"] = "deny"
 
     @field_validator("pattern")
     @classmethod
@@ -277,6 +280,13 @@ def domain_allowed(value: str, domains: list[str]) -> bool:
     return False
 
 
+def _in_enum(value: Any, allowed: list[Any]) -> bool:
+    """Membership where true is not 1 and false is not 0, unlike Python's `in`."""
+    return any(
+        isinstance(value, bool) == isinstance(item, bool) and value == item for item in allowed
+    )
+
+
 def _check_constraint(
     name: str, spec: Constraint, value: Any, arguments: dict[str, Any]
 ) -> str | None:
@@ -293,7 +303,7 @@ def _check_constraint(
         currency = arguments.get(spec.currency_field)
         if not isinstance(currency, str) or currency.strip().upper() != spec.currency.upper():
             return f"'{spec.currency_field}' must be {spec.currency}"
-    if spec.enum is not None and value not in spec.enum:
+    if spec.enum is not None and not _in_enum(value, spec.enum):
         return f"'{name}' is not one of the permitted values"
     if spec.pattern is not None and (
         not isinstance(value, str) or re.fullmatch(spec.pattern, value) is None
@@ -476,7 +486,16 @@ class PolicyEngine:
                     deny("missing_argument", f"Protected argument '{name}' is missing.", name)
                 continue
             if problem := _check_constraint(name, spec, value, arguments):
-                deny("constraint_failed", problem[0].upper() + problem[1:] + ".", name)
+                message = problem[0].upper() + problem[1:] + "."
+                if spec.on_fail == "approval":
+                    reasons.append(
+                        Reason(
+                            "constraint_needs_approval", "policy",
+                            f"{message} A person must confirm it.", Outcome.APPROVAL, name,
+                        )
+                    )
+                else:
+                    deny("constraint_failed", message, name)
         if rule.time_window is not None and not _in_window(rule.time_window, now):
             deny("outside_time_window", "This tool is not allowed at this time.")
         stamp = now.timestamp()
