@@ -38,9 +38,15 @@ def _load(config: Path) -> Any:
         raise typer.Exit(2) from exc
 
 
+LOOPBACK = ("127.0.0.1", "localhost", "::1")
+
+
 @app.command()
 def proxy(
-    agent: Annotated[str, typer.Option(help="Agent identity, set by the operator.")],
+    agent: Annotated[
+        str | None,
+        typer.Option(help="Agent identity, set by the operator. HTTP can use tokens instead."),
+    ] = None,
     config: ConfigOption = DEFAULT_CONFIG,
     http: Annotated[bool, typer.Option(help="Serve Streamable HTTP instead of stdio.")] = False,
     host: str = "127.0.0.1",
@@ -48,16 +54,40 @@ def proxy(
 ) -> None:
     """Run the gateway."""
     from dhal.runtime import build_runtime
+    from dhal.tokens import AgentTokens
 
-    runtime = build_runtime(_load(config))
+    loaded = _load(config)
+    tokens = AgentTokens(loaded.state_path)
+    has_tokens = bool(tokens.current())
+    if not http and agent is None:
+        _say("error: stdio mode needs --agent.")
+        raise typer.Exit(2)
+    if http and agent is None and not has_tokens:
+        _say("error: HTTP mode needs --agent, or agent tokens from `dhal token create`.")
+        raise typer.Exit(2)
+    if http and host not in LOOPBACK and not has_tokens:
+        _say("error: off this machine, every client needs a token. Run `dhal token create`.")
+        raise typer.Exit(2)
+    runtime = build_runtime(loaded)
     if http:
         import uvicorn
 
         from dhal.proxy.http import create_http_app
 
-        uvicorn.run(create_http_app(runtime.gateway, agent=agent), host=host, port=port)
+        if has_tokens and agent is not None:
+            _say("note: agent tokens exist, so --agent is ignored and every client needs one.")
+        app = create_http_app(
+            runtime.gateway,
+            agent=None if has_tokens else agent,
+            token_source=tokens.current if has_tokens else None,
+            allowed_hosts={host} if host not in LOOPBACK and host != "0.0.0.0" else None,  # noqa: S104
+            on_close=runtime.close,
+        )
+        uvicorn.run(app, host=host, port=port)
         return
     from dhal.proxy.stdio import serve_stdio
+
+    assert agent is not None  # noqa: S101  (checked above)
 
     async def main() -> None:
         try:
@@ -66,6 +96,52 @@ def proxy(
             await runtime.close()
 
     asyncio.run(main())
+
+
+token_app = typer.Typer(no_args_is_help=True, help="Manage HTTP agent tokens.")
+app.add_typer(token_app, name="token")
+
+
+@token_app.command("create")
+def token_create(
+    agent: Annotated[str, typer.Option(help="The agent this token speaks for.")],
+    config: ConfigOption = DEFAULT_CONFIG,
+) -> None:
+    """Create a bearer token for one agent. It is shown once and stored only as a hash."""
+    from dhal.tokens import AgentTokens, TokenError
+
+    try:
+        token = AgentTokens(_load(config).state_path).create(agent)
+    except TokenError as exc:
+        _say(f"error: {exc}")
+        raise typer.Exit(2) from exc
+    _say(token)
+    _say(f"Give this to the client for '{agent}' as 'Authorization: Bearer <token>'.")
+    _say("It is not stored and cannot be shown again.")
+
+
+@token_app.command("list")
+def token_list(config: ConfigOption = DEFAULT_CONFIG) -> None:
+    """List agents that have HTTP tokens."""
+    from dhal.tokens import AgentTokens
+
+    items = AgentTokens(_load(config).state_path).list()
+    if not items:
+        _say("No agent tokens.")
+    for item in items:
+        _say(f"{item['agent']}  created {item['created']}  id {item['id']}")
+
+
+@token_app.command("revoke")
+def token_revoke(
+    agent: Annotated[str, typer.Option(help="Revoke every token of this agent.")],
+    config: ConfigOption = DEFAULT_CONFIG,
+) -> None:
+    """Revoke an agent's tokens. A running proxy stops accepting them at once."""
+    from dhal.tokens import AgentTokens
+
+    count = AgentTokens(_load(config).state_path).revoke(agent)
+    _say(f"Revoked {count} token(s) for '{agent}'.")
 
 
 async def _current_routes(runtime: Any) -> list[Any]:

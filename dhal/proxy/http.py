@@ -6,10 +6,11 @@ bearer token or by a fixed operator setting, never by a value the client merely 
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
 import uuid
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request, Response
@@ -43,17 +44,39 @@ def create_http_app(
     *,
     agent: str | None = None,
     token_hashes: Mapping[str, str] | None = None,
+    token_source: Callable[[], Mapping[str, str]] | None = None,
     allowed_hosts: set[str] | None = None,
+    on_close: Callable[[], Awaitable[None]] | None = None,
 ) -> FastAPI:
-    """Build the MCP endpoint. `token_hashes` maps SHA-256 of a bearer token to an agent."""
-    if agent is None and not token_hashes:
+    """Build the MCP endpoint.
+
+    `token_hashes` maps SHA-256 of a bearer token to an agent. `token_source` returns that
+    map on every request instead, so a revoked token stops working without a restart. With
+    tokens, a request without a valid token is refused even if a fixed agent is also set.
+    """
+    if agent is None and not token_hashes and token_source is None:
         raise ValueError("HTTP mode needs a fixed agent or at least one agent token")
     hosts = LOCAL_HOSTS | (allowed_hosts or set())
-    tokens = dict(token_hashes or {})
+    fixed_tokens = dict(token_hashes or {})
+
+    def known_tokens() -> Mapping[str, str]:
+        return token_source() if token_source is not None else fixed_tokens
     sessions: dict[str, ClientSession] = {}
-    app = FastAPI(title="Dhal MCP endpoint", docs_url=None, redoc_url=None, openapi_url=None)
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        if on_close is not None:
+            # Inside the server's own loop, so child servers stop cleanly.
+            await on_close()
+
+    app = FastAPI(
+        title="Dhal MCP endpoint", docs_url=None, redoc_url=None, openapi_url=None,
+        lifespan=lifespan,
+    )
 
     def identify(request: Request) -> str | None:
+        tokens = known_tokens()
         header = request.headers.get("authorization", "")
         if header.lower().startswith("bearer "):
             digest = hashlib.sha256(header[7:].strip().encode("utf-8")).hexdigest()
@@ -61,7 +84,9 @@ def create_http_app(
                 if hmac.compare_digest(known, digest):
                     return name
             return None
-        return agent
+        # A fixed agent applies only where no tokens exist. Otherwise anyone could skip the
+        # token by leaving the header out.
+        return agent if not tokens else None
 
     def session_for(agent_name: str) -> ClientSession:
         # MCP 2026-07-28 has no session ID, so a client could otherwise shed taint by

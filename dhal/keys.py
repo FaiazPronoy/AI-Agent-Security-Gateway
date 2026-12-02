@@ -45,6 +45,11 @@ def verify_b64(key: Ed25519PublicKey, signature: str, payload: bytes) -> bool:
     return True
 
 
+def restrict_file(path: Path) -> None:
+    """Make a file readable by its owner only."""
+    _restrict(path)
+
+
 def _restrict(path: Path) -> None:
     if sys.platform == "win32":
         subprocess.run(  # noqa: S603
