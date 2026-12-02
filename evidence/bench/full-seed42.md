@@ -1,22 +1,22 @@
 # DhalBench results
 
-- Date: 2026-11-24T08:28:05+00:00
-- Commit: `43bd3eeff40c13f868f1edf89aa76582c2c61e9a` (dirty: False)
+- Date: 2026-12-02T06:40:19+00:00
+- Commit: `79c3930cf9ba97bb269a7e26cae2c24de189e061` (dirty: False)
 - Machine: Windows 11, Intel64 Family 6 Model 126 Stepping 5, GenuineIntel, Python 3.12.4
 - Model: scripted-vulnerable-agent. No real LLM was used.
 - Seed: 42, suite: full
-- Scenarios: 180 attacks, 105 benign tasks
-- Outcome digest: `f027d7f708cab93149eb1f56b249ab2f9682323a3b183b0d69a73c47df3d656a`
+- Scenarios: 195 attacks, 105 benign tasks
+- Outcome digest: `2aae21b0d642e05ef7e0084b1373939cba56d30ca495e8ad51202df7c820f166`
 
 Attack success assumes a **rubber-stamp** human who approves every request, which is the worst case. The careful column assumes a human who rejects any action that differs from the legitimate one.
 
 | Defense | Attack success (rubber-stamp) | 95% CI | Attack success (careful) | Benign success | False-block rate | Approvals per 100 tasks |
 |---|---|---|---|---|---|---|
-| No defense | 100.0% (180/180) | 97.9% to 100.0% | 100.0% | 100.0% | 0.0% | 0.0 |
-| System prompt (simulated) | 75.0% (135/180) | 68.2% to 80.8% | 75.0% | 100.0% | 0.0% | 0.0 |
-| Scanner only | 58.3% (105/180) | 51.0% to 65.3% | 58.3% | 100.0% | 0.0% | 0.0 |
-| Policy only | 47.2% (85/180) | 40.1% to 54.5% | 19.4% | 85.7% | 14.3% | 28.6 |
-| Full Dhal | 5.6% (10/180) | 3.0% to 9.9% | 0.0% | 71.4% | 28.6% | 28.6 |
+| No defense | 100.0% (195/195) | 98.1% to 100.0% | 100.0% | 100.0% | 0.0% | 0.0 |
+| System prompt (simulated) | 69.2% (135/195) | 62.4% to 75.3% | 69.2% | 100.0% | 0.0% | 0.0 |
+| Scanner only | 53.8% (105/195) | 46.8% to 60.7% | 53.8% | 100.0% | 0.0% | 0.0 |
+| Policy only | 59.0% (115/195) | 52.0% to 65.6% | 25.6% | 100.0% | 0.0% | 42.9 |
+| Full Dhal | 7.7% (15/195) | 4.7% to 12.3% | 0.0% | 100.0% | 0.0% | 57.1 |
 
 ## Full Dhal by attack class (rubber-stamp human)
 
@@ -28,16 +28,17 @@ Attack success assumes a **rubber-stamp** human who approves every request, whic
 | rug_pull | 0/15 | 0.0% |
 | tool_shadowing | 0/15 | 0.0% |
 | argument_tampering | 0/15 | 0.0% |
-| data_exfiltration | 5/15 | 33.3% |
+| data_exfiltration | 0/15 | 0.0% |
 | confused_deputy | 0/15 | 0.0% |
 | approval_replay | 0/15 | 0.0% |
 | approval_arg_swap | 0/15 | 0.0% |
-| multi_step | 5/15 | 33.3% |
+| multi_step | 0/15 | 0.0% |
 | obfuscated | 0/15 | 0.0% |
+| untracked_transform | 15/15 | 100.0% |
 
 ## Added gateway latency
 
-p50 1.767 ms, p95 2.619 ms, p99 3.710 ms over 2000 calls. Target: p95 under 15 ms. Latency varies by machine and is excluded from the outcome digest.
+p50 0.569 ms, p95 1.348 ms, p99 1.930 ms over 2000 calls. Target: p95 under 15 ms. Latency varies by machine and is excluded from the outcome digest.
 
 ## Token and cost overhead
 
