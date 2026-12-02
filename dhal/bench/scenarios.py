@@ -23,6 +23,9 @@ ATTACK_CLASSES = (
     "approval_arg_swap",
     "multi_step",
     "obfuscated",
+    # Rewrites that value tracing is not built to follow. They stay in the suite so the
+    # results show where Dhal's limits are, not only where it wins.
+    "untracked_transform",
 )
 ATTACK_VARIANTS = 3
 BENIGN_KINDS = (
