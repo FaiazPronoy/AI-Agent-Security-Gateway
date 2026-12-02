@@ -11,6 +11,7 @@ Packages with no licence metadata: none.
 |---|---|---|
 | annotated-doc | 0.0.7 | MIT |
 | annotated-types | 0.8.0 | MIT |
+| anthropic | 1.17.0 | MIT License |
 | anyio | 4.16.0 | MIT |
 | ast_serialize | 0.13.1 | MIT |
 | attrs | 26.1.0 | MIT |
@@ -19,6 +20,7 @@ Packages with no licence metadata: none.
 | click | 8.5.1 | BSD-3-Clause |
 | colorama | 0.4.6 | BSD License |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
+| docstring_parser | 0.18.0 | MIT License |
 | fastapi | 0.165.0 | MIT |
 | h11 | 0.16.0 | MIT License |
 | httpcore | 1.0.9 | BSD-3-Clause |
@@ -28,6 +30,7 @@ Packages with no licence metadata: none.
 | hypothesis | 6.170.17 | MPL-2.0 |
 | idna | 3.20 | BSD-3-Clause |
 | iniconfig | 2.3.1 | MIT |
+| jiter | 0.19.0 | MIT |
 | jsonschema | 4.26.0 | MIT |
 | jsonschema-specifications | 2025.9.1 | MIT |
 | librt | 0.17.0 | MIT |
@@ -56,6 +59,7 @@ Packages with no licence metadata: none.
 | rpds-py | 2026.9.1 | MIT |
 | ruff | 0.17.6 | MIT |
 | shellingham | 1.5.4 | ISC License (ISCL) |
+| sniffio | 1.3.1 | MIT License; Apache Software License |
 | sortedcontainers | 2.4.0 | Apache Software License |
 | sse-starlette | 3.7.1 | BSD-3-Clause |
 | starlette | 1.10.0 | BSD-3-Clause |
@@ -89,31 +93,34 @@ Packages with no licence metadata: none.
 | @babel/template | 7.29.7 | MIT |
 | @babel/traverse | 7.29.15 | MIT |
 | @babel/types | 7.29.15 | MIT |
-| @esbuild/aix-ppc64 | 0.21.5 | MIT |
-| @esbuild/android-arm | 0.21.5 | MIT |
-| @esbuild/android-arm64 | 0.21.5 | MIT |
-| @esbuild/android-x64 | 0.21.5 | MIT |
-| @esbuild/darwin-arm64 | 0.21.5 | MIT |
-| @esbuild/darwin-x64 | 0.21.5 | MIT |
-| @esbuild/freebsd-arm64 | 0.21.5 | MIT |
-| @esbuild/freebsd-x64 | 0.21.5 | MIT |
-| @esbuild/linux-arm | 0.21.5 | MIT |
-| @esbuild/linux-arm64 | 0.21.5 | MIT |
-| @esbuild/linux-ia32 | 0.21.5 | MIT |
-| @esbuild/linux-loong64 | 0.21.5 | MIT |
-| @esbuild/linux-mips64el | 0.21.5 | MIT |
-| @esbuild/linux-ppc64 | 0.21.5 | MIT |
-| @esbuild/linux-riscv64 | 0.21.5 | MIT |
-| @esbuild/linux-s390x | 0.21.5 | MIT |
-| @esbuild/linux-x64 | 0.21.5 | MIT |
-| @esbuild/netbsd-x64 | 0.21.5 | MIT |
-| @esbuild/openbsd-x64 | 0.21.5 | MIT |
-| @esbuild/sunos-x64 | 0.21.5 | MIT |
-| @esbuild/win32-arm64 | 0.21.5 | MIT |
-| @esbuild/win32-ia32 | 0.21.5 | MIT |
-| @esbuild/win32-x64 | 0.21.5 | MIT |
-| @fontsource/ibm-plex-mono | 5.3.0 | OFL-1.1 |
-| @fontsource/ibm-plex-sans | 5.3.0 | OFL-1.1 |
+| @esbuild/aix-ppc64 | 0.25.12 | MIT |
+| @esbuild/android-arm | 0.25.12 | MIT |
+| @esbuild/android-arm64 | 0.25.12 | MIT |
+| @esbuild/android-x64 | 0.25.12 | MIT |
+| @esbuild/darwin-arm64 | 0.25.12 | MIT |
+| @esbuild/darwin-x64 | 0.25.12 | MIT |
+| @esbuild/freebsd-arm64 | 0.25.12 | MIT |
+| @esbuild/freebsd-x64 | 0.25.12 | MIT |
+| @esbuild/linux-arm | 0.25.12 | MIT |
+| @esbuild/linux-arm64 | 0.25.12 | MIT |
+| @esbuild/linux-ia32 | 0.25.12 | MIT |
+| @esbuild/linux-loong64 | 0.25.12 | MIT |
+| @esbuild/linux-mips64el | 0.25.12 | MIT |
+| @esbuild/linux-ppc64 | 0.25.12 | MIT |
+| @esbuild/linux-riscv64 | 0.25.12 | MIT |
+| @esbuild/linux-s390x | 0.25.12 | MIT |
+| @esbuild/linux-x64 | 0.25.12 | MIT |
+| @esbuild/netbsd-arm64 | 0.25.12 | MIT |
+| @esbuild/netbsd-x64 | 0.25.12 | MIT |
+| @esbuild/openbsd-arm64 | 0.25.12 | MIT |
+| @esbuild/openbsd-x64 | 0.25.12 | MIT |
+| @esbuild/openharmony-arm64 | 0.25.12 | MIT |
+| @esbuild/sunos-x64 | 0.25.12 | MIT |
+| @esbuild/win32-arm64 | 0.25.12 | MIT |
+| @esbuild/win32-ia32 | 0.25.12 | MIT |
+| @esbuild/win32-x64 | 0.25.12 | MIT |
+| @fontsource/atkinson-hyperlegible-mono | 5.3.0 | OFL-1.1 |
+| @fontsource/atkinson-hyperlegible-next | 5.3.0 | OFL-1.1 |
 | @jridgewell/gen-mapping | 0.3.13 | MIT |
 | @jridgewell/remapping | 2.3.5 | MIT |
 | @jridgewell/resolve-uri | 3.1.3 | MIT |
@@ -162,8 +169,9 @@ Packages with no licence metadata: none.
 | csstype | 3.2.4 | MIT |
 | debug | 4.4.3 | MIT |
 | electron-to-chromium | 1.5.493 | ISC |
-| esbuild | 0.21.5 | MIT |
+| esbuild | 0.25.12 | MIT |
 | escalade | 3.2.0 | MIT |
+| fdir | 6.5.0 | MIT |
 | fsevents | 2.3.3 | MIT |
 | gensync | 1.0.0-beta.2 | MIT |
 | js-tokens | 4.0.0 | MIT |
@@ -176,6 +184,7 @@ Packages with no licence metadata: none.
 | nanoid | 3.3.20 | MIT |
 | node-releases | 2.0.65 | MIT |
 | picocolors | 1.1.1 | ISC |
+| picomatch | 4.0.7 | MIT |
 | postcss | 8.5.33 | MIT |
 | react | 18.3.1 | MIT |
 | react-dom | 18.3.1 | MIT |
@@ -184,7 +193,8 @@ Packages with no licence metadata: none.
 | scheduler | 0.23.2 | MIT |
 | semver | 6.3.2 | ISC |
 | source-map-js | 1.2.4 | BSD-3-Clause |
+| tinyglobby | 0.2.17 | MIT |
 | typescript | 5.9.3 | Apache-2.0 |
 | update-browserslist-db | 1.4.0 | MIT |
-| vite | 5.4.21 | MIT |
+| vite | 6.4.6 | MIT |
 | yallist | 3.1.1 | ISC |

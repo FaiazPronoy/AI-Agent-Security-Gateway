@@ -3,7 +3,7 @@
 ## D-001 Owner approvals (2026-11-24)
 
 Approved: PyPI and npm packages. Not approved: Playwright Chromium download, AgentDojo, a Python 3.12 or ffmpeg download. Real-LLM runs are skipped for now.
-Effects: browser QA uses browsers already available in the Claude app. AgentDojo is not evaluated. The demo uses a recording method that does not need ffmpeg. Python 3.12 was already installed.
+Effects: browser QA uses browsers already installed on this machine. AgentDojo is not evaluated. The demo uses a recording method that does not need ffmpeg. Python 3.12 was already installed.
 
 ## D-002 Proxy works at the JSON-RPC layer
 
@@ -44,3 +44,31 @@ Sampling, elicitation and roots requests from a downstream server would let a to
 ## D-011 Audit fingerprints are keyed
 
 Arguments are stored as HMAC-SHA-256 values. A plain hash of a low-entropy value, such as an amount, could be reversed by guessing.
+
+## D-012 User input comes from the host, off by default (2026-12-02)
+
+A value the user typed had no trusted source, so Dhal blocked it. Dhal now accepts `dhal/userInput` from the client host. A model cannot send it, because it can only ask the host for tool calls. It is off by default, because a host that pastes untrusted text into it would turn that text into trusted input.
+
+## D-013 Soft constraints ask a person (2026-12-02)
+
+`on_fail: approval` turns a failed value check into an approval instead of a denial. It is meant for allowlists that have real exceptions, such as replying to an outside partner. It never softens another rule, and provenance rules stay hard.
+
+## D-014 Split secrets are joined per argument (2026-12-02)
+
+Text allowed out through an external sink is kept per argument path, up to 16 KiB each. A piece that completes a sensitive value with earlier text is blocked. Joining across arguments would block normal mail, where a subject and body sit side by side. Earlier pieces have already left, which the threat model states.
+
+## D-015 The audit signs its first event and its interval (2026-12-02)
+
+Without that, someone could delete later checkpoints and rewrite the events after the last one kept. A reader such as the dashboard adopts the interval signed into the newest checkpoint, so it never disagrees with the proxy. Logs from v0.1, which have no signed interval, still verify as before.
+
+## D-016 Benchmark keeps a class Dhal is known to miss (2026-12-02)
+
+When reversed and split secrets were fixed, Full Dhal reached 0% attack success on the scripted suite. A perfect score on a suite its author wrote proves little, so `untracked_transform` was added at the same time. It is reported, not hidden.
+
+## D-017 Anthropic adapter uses the official SDK, without refusal fallbacks (2026-12-02)
+
+The Anthropic adapter uses the `anthropic` package (MIT), installed only with the `llm` extra. Server-side refusal fallbacks are not enabled, because a fallback would let another model answer some cases and the result file names one model. A refusal is counted as an error. The OpenAI-compatible adapter uses plain HTTP, so it works with any server that copies that format.
+
+## D-018 Console type and colour (2026-12-02)
+
+IBM Plex and a warm cream page are used by another of the owner's projects and read as generated. The console now uses Atkinson Hyperlegible Next and Mono (OFL), chosen because they keep 0 and O, 1 and l apart, which matters when comparing account numbers. The page is a cool grey; status colours are unchanged.

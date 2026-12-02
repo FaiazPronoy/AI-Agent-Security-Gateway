@@ -15,6 +15,8 @@ No milestone started while the previous one had failing tests.
 | M8 | Dashboard | Done | `evidence/screenshots/` |
 | M9 | Hardening | Done | `tests/test_m9_hardening.py` |
 | M10 | Docs and evidence | Done | `docs/FINAL_REPORT.md` |
+| M11 | Review fixes: protocol, policy, audit | Done | `tests/test_m11_review.py` |
+| M12 | User input, egress, tokens, reload, adapters | Done | `tests/test_m12_features.py`, `tests/test_providers.py` |
 
 ## Definition of Done
 
@@ -33,6 +35,6 @@ No milestone started while the previous one had failing tests.
 
 ## Not done
 
-- Anthropic and OpenAI-compatible adapters. Gemini is built and was run on a 40-case subset.
+- Anthropic and OpenAI-compatible adapters are built and tested offline, but not run against a real model (no key). Gemini was run on a 40-case subset with v0.1 code.
 - AgentDojo evaluation (download not approved, and needs a real LLM).
 - Demo video with narration. A GIF made from real screenshots is included instead.

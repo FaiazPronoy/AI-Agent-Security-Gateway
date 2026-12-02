@@ -21,7 +21,7 @@ Dhal is a gateway between an MCP client and real MCP servers. It decides determi
 
 | Module | Responsibility |
 |---|---|
-| `dhal/proxy` | JSON-RPC proxy over stdio and Streamable HTTP |
+| `dhal/proxy` | JSON-RPC proxy over stdio and Streamable HTTP, plus the `dhal/userInput` method for the client host |
 | `dhal/manifest` | Canonicalization, hashing, signing, drift, collisions |
 | `dhal/policy` | YAML policy, default-deny evaluation, explanations |
 | `dhal/taint` | Normalization, value provenance, sink rules |
@@ -43,7 +43,7 @@ Dhal is a gateway between an MCP client and real MCP servers. It decides determi
 
 ## CLI
 
-`dhal proxy`, `dhal trust`, `dhal diff`, `dhal scan`, `dhal policy test`, `dhal approvals`, `dhal audit verify`, `dhal bench`, `dhal serve`, `dhal demo`.
+`dhal proxy`, `dhal trust`, `dhal diff`, `dhal scan`, `dhal policy check`, `dhal policy test`, `dhal approvals`, `dhal token create|list|revoke`, `dhal audit verify`, `dhal audit anchor`, `dhal bench`, `dhal serve`, `dhal demo`.
 
 ## Acceptance
 

@@ -9,6 +9,7 @@ defaults:
   on_untrusted_session: approval   # or deny
   resource_label: untrusted:resource
   prompt_label: untrusted:prompt
+  accept_user_input: false         # true lets the host send dhal/userInput
 classification:
   invoice.read:    { output: ["untrusted:document"] }
   supplier.lookup: { output: ["trusted:supplier_registry"] }
@@ -33,6 +34,10 @@ agents:
           supplier_account:
             must_come_from: ["trusted:supplier_registry"]
             same_record_as: [supplier_id]
+      email.send:
+        constraints:
+          to: { domains: ["example.test"], on_fail: approval }
+          body: { optional: true }
     sessions:
       "review-*":
         tools:
@@ -69,8 +74,23 @@ agents:
 | `must_come_from` | Provenance labels the value must have been seen with. Unknown provenance is denied |
 | `same_record_as` | The value and the listed arguments appeared in one trusted record |
 | `optional` | Allow the argument to be absent |
+| `on_fail` | `deny` (default) or `approval`. With `approval`, a failed value check asks a person instead of refusing. It never softens another rule, and it does not apply to `must_come_from` or `same_record_as` |
 
 With any constraint or `allowed_args`, arguments not listed are denied.
+
+## User input from the host
+
+With `accept_user_input: true`, the client host can send the user's own words before the agent acts:
+
+```json
+{"jsonrpc": "2.0", "id": 7, "method": "dhal/userInput", "params": {"text": "Pay SUP-1001 to BD77-NEWB-4444-1212"}}
+```
+
+Identifiers, amounts, accounts, addresses and paths in the text then count as `trusted:user` in that session. A model cannot send this method, because it can only ask the host for tool calls. Turn it on only where the host program, not the model, decides what goes into it. The text is audited as a keyed fingerprint, never stored raw.
+
+## Reloading
+
+`dhal proxy` checks the policy file about once a second. A valid edit applies to the next call and is audited as `policy_loaded`. An invalid edit is audited as `policy_rejected`, and the last good policy stays in force.
 
 ## Tests
 

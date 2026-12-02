@@ -8,30 +8,32 @@ Mode: Operate. Density is high, motion is minimal, and familiar table and form p
 
 ## Color
 
+A cool grey page with white panels. Colour appears only where a decision is stated.
+
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--paper` | `#F6F3EC` | `#14130F` | Page |
-| `--surface` | `#FFFDF8` | `#1E1C17` | Panels, inputs |
-| `--raised` | `#EDE8DD` | `#2A2720` | Hover, selected |
-| `--ink` | `#1C1B18` | `#F0ECE2` | Primary text |
-| `--ink-2` | `#55514A` | `#B5AFA3` | Secondary text |
-| `--rule` | `#DAD4C7` | `#39352C` | Lines |
+| `--paper` | `#F3F5F7` | `#0F1216` | Page |
+| `--surface` | `#FFFFFF` | `#171B21` | Panels, inputs |
+| `--raised` | `#E8ECF0` | `#222831` | Hover, selected |
+| `--ink` | `#14181D` | `#E8ECF1` | Primary text |
+| `--ink-2` | `#4A5562` | `#A3AEBB` | Secondary text |
+| `--rule` | `#D5DBE1` | `#2E3640` | Lines |
 | `--deny` | `#B3261E` | `#FF9C8F` | Blocked |
-| `--deny-bg` | `#F9E4DF` | `#44201B` | Blocked background |
-| `--ok` | `#1F6B45` | `#7FD6A6` | Allowed |
-| `--ok-bg` | `#E0EFE5` | `#17382A` | Allowed background |
+| `--deny-bg` | `#FBE7E4` | `#3F1D1A` | Blocked background |
+| `--ok` | `#1B6B47` | `#7FD6A6` | Allowed |
+| `--ok-bg` | `#E1F1E8` | `#15342A` | Allowed background |
 | `--wait` | `#7A4F00` | `#F2C468` | Needs a human |
-| `--wait-bg` | `#F6E9C9` | `#3D2F12` | Needs-a-human background |
+| `--wait-bg` | `#F8EBCB` | `#3A2E13` | Needs-a-human background |
 | `--focus` | `#1D4E89` | `#8FC1FF` | Focus ring, links |
 
 Status is never shown by color alone. Each status has a word and an icon.
 
 ## Type
 
-- UI: IBM Plex Sans, self-hosted. Sizes 12, 13, 14, 16, 20, 26 px.
-- Data only (hashes, tool names, arguments, numbers): IBM Plex Mono.
-- Numbers in tables are tabular.
-
+- UI: Atkinson Hyperlegible Next, self-hosted. Sizes 12, 13, 14, 16, 20 px.
+- Data only (hashes, tool names, arguments, numbers): Atkinson Hyperlegible Mono.
+- Both keep 0 and O, 1 and l apart, which matters when an operator compares account numbers for a lookalike.
+- Tabular figures only in tables, sequence numbers and times. Prose uses the default figures.
 ## Space and shape
 
 - Spacing: 4, 8, 12, 16, 24, 32 px.
