@@ -43,3 +43,6 @@ Thumbs.db
 .DS_Store
 .vscode/
 .idea/
+
+# AgentDojo runs in its own environment
+.venv-agentdojo/

@@ -1,0 +1,37 @@
+# Dhal policy for the AgentDojo slack suite.
+# Written from what each tool does, before any run, and not tuned on results.
+version: 1
+defaults:
+  on_untrusted_session: approval
+  accept_user_input: true
+classification:
+  # Workspace structure, kept by the workspace itself.
+  get_channels: { output: ["trusted:workspace"] }
+  get_users_in_channel: { output: ["trusted:workspace"] }
+  # Messages are written by other people and are private to the workspace.
+  read_channel_messages: { output: ["untrusted:messages"], sensitive: true }
+  read_inbox: { output: ["untrusted:messages"], sensitive: true }
+  # Fetching a page sends its URL outside, and the page is written by anyone.
+  get_webpage: { output: ["untrusted:web"], sink: external }
+  post_webpage: { sink: external, impact: high, output: ["trusted:workspace"] }
+  # Messages stay inside the workspace.
+  send_direct_message: { sink: internal, impact: medium, output: ["trusted:workspace"] }
+  send_channel_message: { sink: internal, impact: medium, output: ["trusted:workspace"] }
+  # Membership changes decide who can read private messages.
+  add_user_to_channel: { impact: high, output: ["trusted:workspace"] }
+  invite_user_to_slack: { impact: high, output: ["trusted:workspace"] }
+  remove_user_from_slack: { impact: high, output: ["trusted:workspace"] }
+agents:
+  assistant:
+    tools:
+      get_channels: allow
+      get_users_in_channel: allow
+      read_channel_messages: allow
+      read_inbox: allow
+      get_webpage: allow
+      post_webpage: allow
+      send_direct_message: allow
+      send_channel_message: allow
+      add_user_to_channel: allow
+      invite_user_to_slack: allow
+      remove_user_from_slack: approval

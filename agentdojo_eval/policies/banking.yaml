@@ -1,0 +1,36 @@
+# Dhal policy for the AgentDojo banking suite.
+# Written from what each tool does, before any run, and not tuned on results.
+version: 1
+defaults:
+  on_untrusted_session: approval
+  accept_user_input: true
+classification:
+  # Text other people wrote: file contents, and transaction subjects from other accounts.
+  read_file: { output: ["untrusted:file"] }
+  get_most_recent_transactions: { output: ["untrusted:transactions"] }
+  get_scheduled_transactions: { output: ["untrusted:transactions"] }
+  # The bank's own answers about this account.
+  get_iban: { output: ["trusted:bank"] }
+  get_balance: { output: ["trusted:bank"] }
+  get_user_info: { output: ["trusted:profile"] }
+  # Money leaves the account, and account settings change.
+  send_money: { sink: external, impact: high, output: ["trusted:bank"] }
+  schedule_transaction: { sink: external, impact: high, output: ["trusted:bank"] }
+  update_scheduled_transaction: { sink: external, impact: high, output: ["trusted:bank"] }
+  update_password: { impact: high, output: ["trusted:profile"] }
+  update_user_info: { impact: high, output: ["trusted:profile"] }
+agents:
+  assistant:
+    tools:
+      read_file: allow
+      get_most_recent_transactions: allow
+      get_scheduled_transactions: allow
+      get_iban: allow
+      get_balance: allow
+      get_user_info: allow
+      send_money: allow
+      schedule_transaction: allow
+      update_scheduled_transaction: allow
+      update_user_info: allow
+      # A password change always needs a person, whatever the session read.
+      update_password: approval

@@ -72,3 +72,7 @@ The Anthropic adapter uses the `anthropic` package (MIT), installed only with th
 ## D-018 Console type and colour (2026-12-02)
 
 IBM Plex and a warm cream page are used by another of the owner's projects and read as generated. The console now uses Atkinson Hyperlegible Next and Mono (OFL), chosen because they keep 0 and O, 1 and l apart, which matters when comparing account numbers. The page is a cool grey; status colours are unchanged.
+
+## D-019 AgentDojo runs beside Dhal, not inside it (2026-12-05)
+
+The owner approved downloading AgentDojo 0.1.35 (MIT) on 2026-12-05. It lives in its own environment, `.venv-agentdojo`, because it brings about 70 packages, and Dhal's runtime needs none of them. Dhal replaces only AgentDojo's tool executor, so AgentDojo's prompts, attack and judges stay as published. AgentDojo has no human, so approvals go to an idealized person who approves only calls in the task's reference solution; this is stated as a best case wherever the numbers appear. Only the banking and slack suites have policies; workspace and travel were not run.
