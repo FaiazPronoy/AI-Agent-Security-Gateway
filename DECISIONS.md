@@ -23,7 +23,7 @@ SQLite needs no server and gives durable transactions on this low-memory machine
 
 ## D-006 Licence
 
-No public licence is chosen. The owner decides before any release.
+Apache License 2.0, chosen on 2026-12-05 after the owner asked for MIT or something stronger. It is as permissive as MIT and adds an explicit patent grant and a patent retaliation clause, which matters for a security tool. Every dependency is under a permissive licence compatible with it (docs/licenses.md).
 
 ## D-007 Runtime does not import the MCP SDK
 

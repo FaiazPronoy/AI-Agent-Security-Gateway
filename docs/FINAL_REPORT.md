@@ -83,7 +83,7 @@ DhalBench full suite, seed 42, commit `79c3930`, 195 attacks and 105 benign task
 
 ## Decisions needed from the owner
 
-1. **Licence.** None is chosen, so no reuse rights are granted.
+1. **Licence.** Done: Apache License 2.0 (D-006).
 2. **API budget** for real-model runs: the Anthropic and OpenAI adapters, a rerun of Gemini with v0.2, and repeated runs for confidence intervals.
 3. **Approval to download AgentDojo** for an external benchmark.
 4. **Whether to push** `main` to GitHub. The repository has no remote yet.

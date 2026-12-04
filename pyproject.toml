@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -8,7 +8,9 @@ version = "0.2.0"
 description = "Security gateway that enforces what an AI agent may do, even after its prompt is compromised."
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
-# Licence intentionally unset: the owner has not chosen one yet. See README.md.
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+# Not published to PyPI. This classifier makes an accidental upload fail.
 classifiers = ["Private :: Do Not Upload"]
 dependencies = [
     "mcp>=2.3,<3",

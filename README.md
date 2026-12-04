@@ -109,4 +109,4 @@ Full threat model: [docs/threat-model.md](docs/threat-model.md).
 - [Final report](docs/FINAL_REPORT.md)
 ## Licence
 
-No licence has been chosen yet. Until the owner picks one, no rights to use, copy or distribute this code are granted.
+[Apache License 2.0](LICENSE). It allows use, change and redistribution, including commercial use, and adds an explicit patent grant that MIT does not have. Keep the [NOTICE](NOTICE) file with any copy.
