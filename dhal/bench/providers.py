@@ -18,6 +18,7 @@ import httpx
 
 from dhal.bench.llm import (
     MAX_STEPS,
+    REQUEST_DEADLINE,
     BudgetExhausted,
     ProviderError,
     ToolCaller,
@@ -144,10 +145,13 @@ class OpenAICompatibleClient:
         delay, status = 2.0, 0
         for attempt in range(6):
             try:
-                response = await self._client.post(
-                    url, json=body, headers={"Authorization": f"Bearer {self.api_key}"}
+                response = await asyncio.wait_for(
+                    self._client.post(
+                        url, json=body, headers={"Authorization": f"Bearer {self.api_key}"}
+                    ),
+                    timeout=REQUEST_DEADLINE,
                 )
-            except httpx.HTTPError as exc:
+            except (httpx.HTTPError, TimeoutError) as exc:
                 if attempt == 5:
                     raise ProviderError(f"network error: {type(exc).__name__}") from exc
             else:

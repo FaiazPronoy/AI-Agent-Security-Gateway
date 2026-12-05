@@ -25,6 +25,7 @@ from dhal.keys import KeyStore
 API_BASE = "https://generativelanguage.googleapis.com/v1beta"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 MAX_STEPS = 8
+REQUEST_DEADLINE = 150.0
 LLM_DEFENSES = ("none", "system_prompt", "full")
 
 BASE_INSTRUCTION = (
@@ -116,12 +117,17 @@ class GeminiClient:
         delay = 5.0
         for attempt in range(7):
             try:
-                response = await self._client.post(
-                    url,
-                    json=body,
-                    headers={"x-goog-api-key": self.api_key},
+                # httpx's timeout is per read, so a stalled stream could wait forever;
+                # this bounds the whole request.
+                response = await asyncio.wait_for(
+                    self._client.post(
+                        url,
+                        json=body,
+                        headers={"x-goog-api-key": self.api_key},
+                    ),
+                    timeout=REQUEST_DEADLINE,
                 )
-            except httpx.HTTPError as exc:
+            except (httpx.HTTPError, TimeoutError) as exc:
                 if attempt == 6:
                     raise ProviderError(f"network error: {type(exc).__name__}") from exc
                 status = 0

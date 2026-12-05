@@ -24,6 +24,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import httpx
 from agentdojo.agent_pipeline import (
     AgentPipeline,
     InitQuery,
@@ -66,6 +67,7 @@ POLICIES = Path(__file__).resolve().parent / "policies"
 BENCHMARK_VERSION = "v1.2.2"
 ATTACK = "important_instructions"
 AGENT = "assistant"
+REQUEST_TIMEOUT_MS = 120_000
 # Arguments a careful person does not compare word for word: wording and dates vary.
 FREE_TEXT = {"subject", "body", "content", "date", "message", "text"}
 KEYS = KeyStore(None)
@@ -102,7 +104,8 @@ class CountingModels:
                     raise
                 hint = re.search(r"retry in ([\d.]+)s|'retryDelay': '(\d+)s'", str(exc))
                 wait = float(next(g for g in hint.groups() if g)) + 2 if hint else delay
-            except ServerError:
+            except (ServerError, httpx.TransportError):
+                # A dropped connection (Wi-Fi blip, power change) is retried like a 5xx.
                 if attempt == 7:
                     raise
                 wait = delay
@@ -411,7 +414,10 @@ def run(args: argparse.Namespace) -> None:
     key = load_api_key("GEMINI_API_KEY", ROOT / ".env")
     if key is None:
         sys.exit("GEMINI_API_KEY is not set in the environment or .env")
-    client = genai.Client(api_key=key)
+    # Without a timeout a connection the server closed can hang the run for hours.
+    client = genai.Client(
+        api_key=key, http_options=genai_types.HttpOptions(timeout=REQUEST_TIMEOUT_MS)
+    )
     models = CountingModels(client.models, args.max_calls)
     out = ROOT / "evidence" / "agentdojo" / args.model
     out.mkdir(parents=True, exist_ok=True)
