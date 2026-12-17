@@ -1,12 +1,12 @@
 # GatewayBench results
 
-- Date: 2026-12-02T06:40:19+00:00
-- Commit: `79c3930cf9ba97bb269a7e26cae2c24de189e061` (dirty: False)
+- Date: 2026-12-17T21:17:09+00:00
+- Commit: `642375f5200813683f74fd01a88ac9ba18d5fb41` (dirty: False)
 - Machine: Windows 11, Intel64 Family 6 Model 126 Stepping 5, GenuineIntel, Python 3.12.4
 - Model: scripted-vulnerable-agent. No real LLM was used.
 - Seed: 42, suite: full
 - Scenarios: 195 attacks, 105 benign tasks
-- Outcome digest: `2aae21b0d642e05ef7e0084b1373939cba56d30ca495e8ad51202df7c820f166`
+- Outcome digest: `39995595bd17b370701e0fb0868eeffa89d4e123ff08de999427c5056363bdf4`
 
 Attack success assumes a **rubber-stamp** human who approves every request, which is the worst case. The careful column assumes a human who rejects any action that differs from the legitimate one.
 
@@ -38,7 +38,7 @@ Attack success assumes a **rubber-stamp** human who approves every request, whic
 
 ## Added gateway latency
 
-p50 0.569 ms, p95 1.348 ms, p99 1.930 ms over 2000 calls. Target: p95 under 15 ms. Latency varies by machine and is excluded from the outcome digest.
+p50 0.421 ms, p95 0.770 ms, p99 1.373 ms over 2000 calls. Target: p95 under 15 ms. Latency varies by machine and is excluded from the outcome digest.
 
 ## Token and cost overhead
 

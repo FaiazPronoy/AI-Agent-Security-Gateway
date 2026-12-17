@@ -1,5 +1,7 @@
 # AI-Agent-Security-Gateway
 
+Short name and CLI: `agentgw`. The project was called Dhal until 18 December 2026; see [the rename note](docs/benchmark.md#rename-from-dhal).
+
 **AgentGW enforces what an AI agent is allowed to do, even after its prompt has been compromised.**
 
 ## The problem in 30 seconds
@@ -81,7 +83,7 @@ From [`evidence/bench/full-seed42.md`](evidence/bench/full-seed42.md): 195 attac
 | Policy only | 59.0% | 52.0 to 65.6% | 25.6% | 100.0% | 42.9 |
 | **Full AgentGW** | **7.7%** | 4.7 to 12.3% | 0.0% | **100.0%** | 57.1 |
 
-The rubber-stamp column assumes a human who approves every request, which is the worst case. All 15 of Full AgentGW's misses are in the `untracked_transform` class, which exists on purpose: a secret spelled out in words, ROT13-encoded or with doubled characters, which value tracing does not follow. No benign task was blocked; the cost is a person, at 57 approvals per 100 benign tasks. Added gateway latency was p50 0.57 ms, p95 1.35 ms and p99 1.93 ms against a 15 ms p95 target. What changed since v0.1 (5.6% attack success, 71.4% benign) is explained in [docs/benchmark.md](docs/benchmark.md#what-changed-since-v01).
+The rubber-stamp column assumes a human who approves every request, which is the worst case. All 15 of Full AgentGW's misses are in the `untracked_transform` class, which exists on purpose: a secret spelled out in words, ROT13-encoded or with doubled characters, which value tracing does not follow. No benign task was blocked; the cost is a person, at 57 approvals per 100 benign tasks. Added gateway latency was p50 0.42 ms, p95 0.77 ms and p99 1.37 ms against a 15 ms p95 target. What changed since v0.1 (5.6% attack success, 71.4% benign) is explained in [docs/benchmark.md](docs/benchmark.md#what-changed-since-v01).
 **With a real model** (Gemini 3.5 Flash-Lite, 25 attacks and 15 benign tasks, one run, v0.1 code): the model ignored every injection even with no defense, so this run shows no security gain from AgentGW for that model. AgentGW blocked no benign task, added about 9% tokens, and asked a human for two thirds of benign tasks. Details: [docs/benchmark.md](docs/benchmark.md#gemini-35-flash-lite). Anthropic and OpenAI-compatible adapters are built and tested offline, but have not been run, because no key for them was available.
 
 Full method and caveats: [docs/benchmark.md](docs/benchmark.md).

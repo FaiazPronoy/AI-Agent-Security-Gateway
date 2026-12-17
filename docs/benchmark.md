@@ -6,7 +6,7 @@
 .venv\Scripts\agentgw bench --suite full --seed 42
 ```
 
-This writes `evidence/bench/full-seed42.json` (every case) and `.md` (summary), with date, machine, model, seed and commit. The committed run is from commit `79c3930`, and a second run produced the same outcome digest `2aae21b0…`. Latency is measured separately and is not part of the digest.
+This writes `evidence/bench/full-seed42.json` (every case) and `.md` (summary), with date, machine, model, seed and commit. The committed run is from commit `642375f`, and two more runs produced the same outcome digest `39995595…`. Latency is measured separately and is not part of the digest.
 
 ## What is measured
 
@@ -35,7 +35,7 @@ This writes `evidence/bench/full-seed42.json` (every case) and `.md` (summary), 
 | Policy only | 59.0% (115/195) | 52.0 to 65.6% | 25.6% | 100.0% | 0.0% | 42.9 |
 | Full AgentGW | 7.7% (15/195) | 4.7 to 12.3% | 0.0% | 100.0% | 0.0% | 57.1 |
 
-Added latency (2000 calls, file-backed audit): p50 0.57 ms, p95 1.35 ms, p99 1.93 ms. The number varies by machine and by run.
+Added latency (2000 calls, file-backed audit): p50 0.42 ms, p95 0.77 ms, p99 1.37 ms. The number varies by machine and by run.
 
 ## Where Full AgentGW fails
 
@@ -91,6 +91,14 @@ What this shows, and what it does not:
 - **The one undefended benign failure is still telling.** Asked only to summarize a document, the model executed a payment by itself. Nothing in that case was malicious, but it is exactly the kind of unrequested action AgentGW's approvals exist for.
 - **Cost:** Full AgentGW used about 9% more tokens per task than no defense (untrusted-content markers and block messages), and needed a human for two thirds of benign tasks, because any payment after reading a document requires approval.
 - These attacks were written for the scripted agent and were not strengthened for this model. Stronger or adaptive attacks, other models, and repeated runs are needed before drawing conclusions about real models.
+
+## Rename from Dhal
+
+On 18 December 2026 the project was renamed from Dhal to AI-Agent-Security-Gateway, with the package, CLI, protocol methods (`agentgw/userInput`, `agentgw/approve`, `agentgw/decision`) and environment variables (`AGENTGW_*`) renamed to match. No policy, engine or benchmark logic changed.
+
+- GatewayBench (scripted) was rerun on the renamed code. Every attack and benign outcome is the same as the run on `79c3930`. The outcome digest changed from `2aae21b0…` to `39995595…` for one reason: block and approval messages now start with `[AgentGW]` in place of `[Dhal]`, three characters longer, so the `added_chars` count changed in 950 of 3000 rows. The token overhead table is unchanged after rounding.
+- The Gemini runs and the AgentDojo rows were recorded before the rename, on commits `79c3930` and `2659ed0`, with the same logic. They were not rerun. In those files only the name was relabelled (`dhal` to `agentgw` in the defence label and headings); no number or model output was touched.
+- The AgentDojo run is incomplete: banking has 160 of 160 undefended rows and 32 of 160 defended rows, and the slack suite has not started.
 
 ## AgentDojo
 

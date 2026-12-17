@@ -5,7 +5,7 @@ Branch `main`, version 0.2.0, 2026-12-02. Nothing was pushed, deployed or publis
 ## Incomplete
 
 1. **Only one real model was run, with v0.1 code.** Gemini 3.5 Flash-Lite (40 cases, one run) ignored every injection even with no defense, so that run shows no security gain from AgentGW for that model. The Anthropic and OpenAI-compatible adapters are built and tested offline with recorded replies, but no key was available to run them.
-2. **AgentDojo was not run.** It is MIT-licensed, but its download was not approved, and a useful run needs a real model and an API budget.
+2. **AgentDojo is only partly run.** With Gemini 3.5 Flash-Lite, banking has 160 of 160 undefended rows and 32 of 160 defended rows; the slack suite has not started. The run stopped and needs an API budget to resume (it resumes from saved rows).
 3. **The system-prompt baseline is simulated**, so it says nothing about real models.
 4. **There is no narrated demo video.** `docs/media/agentgw-demo.gif` is made from real dashboard screenshots, and `docs/DEMO_SCRIPT.md` is ready for recording.
 5. **Not built:** forwarding of subscriptions, server-initiated sampling or elicitation (refused on purpose), and multi-node deployment.
@@ -49,7 +49,7 @@ All checked by committed tests (303 passed, ruff and mypy clean) and captured ru
 
 ## Measured results
 
-GatewayBench full suite, seed 42, commit `79c3930`, 195 attacks and 105 benign tasks, scripted agent. Two runs gave the same outcome digest.
+GatewayBench full suite, seed 42, commit `642375f`, 195 attacks and 105 benign tasks, scripted agent. Two runs gave the same outcome digest.
 
 | Defense | Attack success (rubber-stamp human) | Careful human | Benign success | Approvals per 100 benign tasks |
 |---|---|---|---|---|
@@ -60,7 +60,7 @@ GatewayBench full suite, seed 42, commit `79c3930`, 195 attacks and 105 benign t
 | Full AgentGW | 7.7% (95% CI 4.7 to 12.3%) | 0.0% | 100.0% | 57.1 |
 
 - Every Full AgentGW miss is in `untracked_transform`, a class kept on purpose to show where value tracing stops.
-- Added latency: p50 0.57 ms, p95 1.35 ms, p99 1.93 ms (target p95 under 15 ms). Machine and run dependent.
+- Added latency: p50 0.42 ms, p95 0.77 ms, p99 1.37 ms (target p95 under 15 ms). Machine and run dependent.
 - v0.1 reported 5.6% attack success and 71.4% benign success. `docs/benchmark.md` explains every change.
 
 ## Commands

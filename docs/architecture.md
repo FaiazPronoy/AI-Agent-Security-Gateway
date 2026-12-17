@@ -75,4 +75,4 @@ One SQLite file holds audit events, checkpoints, approvals and usage counters (W
 
 ## Performance
 
-Measured added latency for a normal allowed call with a file-backed audit log: p50 0.57 ms, p95 1.35 ms, p99 1.93 ms ([evidence](../evidence/bench/full-seed42.md)). Most of it is the SQLite commit.
+Measured added latency for a normal allowed call with a file-backed audit log: p50 0.42 ms, p95 0.77 ms, p99 1.37 ms ([evidence](../evidence/bench/full-seed42.md)). Most of it is the SQLite commit.
