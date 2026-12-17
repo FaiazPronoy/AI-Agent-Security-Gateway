@@ -23,7 +23,7 @@ web/dist/
 !.env.example
 *.key
 *.pem
-.dhal/
+.agentgw/
 keys/
 
 # Runtime data

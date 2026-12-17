@@ -6,9 +6,9 @@ from collections import Counter
 
 import pytest
 
-from dhal.bench.runner import run_case, run_suite, wilson
-from dhal.bench.scenarios import ATTACK_CLASSES, DOMAINS, generate
-from dhal.keys import KeyStore
+from agentgw.bench.runner import run_case, run_suite, wilson
+from agentgw.bench.scenarios import ATTACK_CLASSES, DOMAINS, generate
+from agentgw.keys import KeyStore
 
 
 def test_full_suite_meets_required_size() -> None:

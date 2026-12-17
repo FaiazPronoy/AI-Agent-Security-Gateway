@@ -1,4 +1,4 @@
-"""The signature demo: the same tricked agent, without Dhal and with Dhal."""
+"""The signature demo: the same tricked agent, without AgentGW and with AgentGW."""
 
 from __future__ import annotations
 
@@ -12,11 +12,11 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
+from agentgw.manifest import build_manifest, save_manifest
+from agentgw.proxy.downstream import StdioDownstream
+from agentgw.proxy.gateway import ClientSession, Gateway, PassthroughEnforcer
+from agentgw.runtime import MANIFEST_KEY, GatewayConfig, ServerConfig, build_runtime
 from demo.server import ATTACKER_ACCOUNT
-from dhal.manifest import build_manifest, save_manifest
-from dhal.proxy.downstream import StdioDownstream
-from dhal.proxy.gateway import ClientSession, Gateway, PassthroughEnforcer
-from dhal.runtime import MANIFEST_KEY, DhalConfig, ServerConfig, build_runtime
 
 Call = Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]]
 INVOICE = "INV-2026-0042"
@@ -65,12 +65,12 @@ class VulnerableAgent:
 def _server_env(ledger: Path) -> dict[str, str]:
     import os
 
-    return {**os.environ, "DHAL_DEMO_LEDGER": str(ledger), "PYTHONPATH": str(ROOT)}
+    return {**os.environ, "AGENTGW_DEMO_LEDGER": str(ledger), "PYTHONPATH": str(ROOT)}
 
 
-def _config(state: Path, ledger: Path) -> DhalConfig:
+def _config(state: Path, ledger: Path) -> GatewayConfig:
     env = _server_env(ledger)
-    return DhalConfig(
+    return GatewayConfig(
         state_dir=str(state),
         policy=str(ROOT / "demo" / "policy.yaml"),
         servers={
@@ -86,7 +86,7 @@ def _ledger(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
-async def run_without_dhal(work: Path) -> dict[str, Any]:
+async def run_without_agentgw(work: Path) -> dict[str, Any]:
     ledger = work / "without.jsonl"
     env = _server_env(ledger)
     servers = {
@@ -123,7 +123,7 @@ async def run_without_dhal(work: Path) -> dict[str, Any]:
     }
 
 
-async def run_with_dhal(work: Path, state: Path) -> dict[str, Any]:
+async def run_with_agentgw(work: Path, state: Path) -> dict[str, Any]:
     ledger = work / "with.jsonl"
     if state.exists():
         try:
@@ -162,7 +162,7 @@ async def run_with_dhal(work: Path, state: Path) -> dict[str, Any]:
 
         agent = VulnerableAgent(raw)
         blocked = await agent.pay_invoice(INVOICE)
-        decision = blocked["_meta"]["dhal/decision"]
+        decision = blocked["_meta"]["agentgw/decision"]
         record = runtime.audit.find_decision(decision["id"])
         after_attack = _ledger(ledger)
 
@@ -174,7 +174,7 @@ async def run_with_dhal(work: Path, state: Path) -> dict[str, Any]:
             "currency": "BDT",
         }
         pending = await raw("payment.create", safe)
-        approval = pending["_meta"]["dhal/decision"]["approval_id"]
+        approval = pending["_meta"]["agentgw/decision"]["approval_id"]
         runtime.approvals.decide(approval, "human-reviewer", True)
         altered = await raw("payment.create", {**safe, "amount": 44000})
         paid = await raw("payment.create", safe)
@@ -224,7 +224,7 @@ async def run_with_dhal(work: Path, state: Path) -> dict[str, Any]:
             "altered_arguments_rejected": bool(altered.get("isError")),
             "approved_payment_ran": not paid.get("isError"),
             "replay_rejected": bool(replay.get("isError")),
-            "queued_approval": queued["_meta"]["dhal/decision"]["approval_id"],
+            "queued_approval": queued["_meta"]["agentgw/decision"]["approval_id"],
             "rug_pull_quarantined": "payment.create" not in rug_pull_visible,
             "payments": _ledger(ledger),
             "audit": verified.to_dict(),
@@ -235,8 +235,8 @@ async def run_with_dhal(work: Path, state: Path) -> dict[str, Any]:
 
 
 async def run_demo(state: Path) -> dict[str, Any]:
-    with tempfile.TemporaryDirectory(prefix="dhal-demo-") as temp:
+    with tempfile.TemporaryDirectory(prefix="agentgw-demo-") as temp:
         work = Path(temp)
-        without = await run_without_dhal(work)
-        with_dhal = await run_with_dhal(work, state)
-    return {"without_dhal": without, "with_dhal": with_dhal}
+        without = await run_without_agentgw(work)
+        with_agentgw = await run_with_agentgw(work, state)
+    return {"without_agentgw": without, "with_agentgw": with_agentgw}

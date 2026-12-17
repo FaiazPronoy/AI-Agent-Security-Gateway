@@ -4,21 +4,21 @@
 
 | Path | Role |
 |---|---|
-| `dhal/proxy/jsonrpc.py` | Strict JSON-RPC parsing with size and depth limits |
-| `dhal/proxy/downstream.py` | Connections to real servers over stdio or Streamable HTTP. Negotiates MCP 2026-07-28 or the earlier handshake per server |
-| `dhal/proxy/gateway.py` | Presents one MCP server to the client: namespacing, listing, routing, cancellation, timeouts |
-| `dhal/proxy/stdio.py`, `http.py` | Client-facing transports. HTTP identifies agents by bearer token |
-| `dhal/tokens.py` | Agent tokens for HTTP, stored as SHA-256 hashes and re-read on change, so a revoke is immediate |
-| `dhal/engine.py` | The enforcement pipeline. Implements the gateway's `Enforcer` interface |
-| `dhal/manifest` | Canonical hashing, Ed25519 signing, drift, collisions |
-| `dhal/policy` | YAML policy, constraints, limits, explanations |
-| `dhal/taint` | Normalization and per-session value provenance |
-| `dhal/approvals` | Action-bound signed grants |
-| `dhal/audit` | Hash chain and signed checkpoints |
-| `dhal/redaction` | Secret filtering of tool output |
-| `dhal/scanner` | Warning-only rules for tool descriptions |
-| `dhal/api`, `web/` | Operator API and dashboard |
-| `dhal/bench` | DhalBench, with Gemini, Anthropic and OpenAI-compatible adapters for real-model runs |
+| `agentgw/proxy/jsonrpc.py` | Strict JSON-RPC parsing with size and depth limits |
+| `agentgw/proxy/downstream.py` | Connections to real servers over stdio or Streamable HTTP. Negotiates MCP 2026-07-28 or the earlier handshake per server |
+| `agentgw/proxy/gateway.py` | Presents one MCP server to the client: namespacing, listing, routing, cancellation, timeouts |
+| `agentgw/proxy/stdio.py`, `http.py` | Client-facing transports. HTTP identifies agents by bearer token |
+| `agentgw/tokens.py` | Agent tokens for HTTP, stored as SHA-256 hashes and re-read on change, so a revoke is immediate |
+| `agentgw/engine.py` | The enforcement pipeline. Implements the gateway's `Enforcer` interface |
+| `agentgw/manifest` | Canonical hashing, Ed25519 signing, drift, collisions |
+| `agentgw/policy` | YAML policy, constraints, limits, explanations |
+| `agentgw/taint` | Normalization and per-session value provenance |
+| `agentgw/approvals` | Action-bound signed grants |
+| `agentgw/audit` | Hash chain and signed checkpoints |
+| `agentgw/redaction` | Secret filtering of tool output |
+| `agentgw/scanner` | Warning-only rules for tool descriptions |
+| `agentgw/api`, `web/` | Operator API and dashboard |
+| `agentgw/bench` | GatewayBench, with Gemini, Anthropic and OpenAI-compatible adapters for real-model runs |
 | `demo/` | Mock tool servers and the finance demo |
 
 The security core has no dependency on the transport. The gateway calls the enforcer, and the enforcer never sees JSON-RPC.
@@ -27,7 +27,7 @@ The security core has no dependency on the transport. The gateway calls the enfo
 
 1. The transport parses the message and finds the session.
 2. The gateway resolves `server.tool`. Tool lists refresh when older than 5 seconds or after a change notification.
-3. `DhalEngine.before_call`:
+3. `GatewayEngine.before_call`:
    - The policy file is re-read if it changed. An invalid edit keeps the last good policy.
    - A quarantined or unknown tool is denied.
    - The policy engine returns an outcome and reasons.
@@ -37,17 +37,17 @@ The security core has no dependency on the transport. The gateway calls the enfo
    - The decision is written to the audit log. If that fails and the tool is risky, the call is denied.
    - Rate and spend usage is recorded, and text allowed out through an external sink is remembered for the split-secret check.
 4. The call is forwarded with protocol metadata shaped for that server's MCP generation.
-5. `DhalEngine.after_call` redacts secrets, records the output's values with their labels, marks untrusted text, and audits a keyed fingerprint of the result.
+5. `GatewayEngine.after_call` redacts secrets, records the output's values with their labels, marks untrusted text, and audits a keyed fingerprint of the result.
 
 Progress notifications from a server go only to the session whose call carried that progress token. A token already in use by another session is dropped from the forwarded call rather than shared.
 
 ## User input from the host
 
-`dhal/userInput` is a JSON-RPC method that the client host, not the model, sends with the user's own words. When the policy sets `accept_user_input`, the engine audits a keyed fingerprint of the text and records the identifiers, amounts, accounts, addresses and paths in it as `trusted:user` for that session. A protected argument may then come from the user, for example a new destination they typed.
+`agentgw/userInput` is a JSON-RPC method that the client host, not the model, sends with the user's own words. When the policy sets `accept_user_input`, the engine audits a keyed fingerprint of the text and records the identifiers, amounts, accounts, addresses and paths in it as `trusted:user` for that session. A protected argument may then come from the user, for example a new destination they typed.
 
 ## Audit chain
 
-Each event hashes the previous one. The first event, every multiple of the interval, and the head at shutdown get an Ed25519 checkpoint, and the interval itself is part of the signed payload. `verify` reports the first event that fails: a broken link, an edited event, a missing or forged checkpoint, or truncation before a checkpoint. `dhal audit anchor` prints a signed copy of the head to keep elsewhere, which closes the gap after the last checkpoint.
+Each event hashes the previous one. The first event, every multiple of the interval, and the head at shutdown get an Ed25519 checkpoint, and the interval itself is part of the signed payload. `verify` reports the first event that fails: a broken link, an edited event, a missing or forged checkpoint, or truncation before a checkpoint. `agentgw audit anchor` prints a signed copy of the head to keep elsewhere, which closes the gap after the last checkpoint.
 
 ## State
 
@@ -63,7 +63,7 @@ One SQLite file holds audit events, checkpoints, approvals and usage counters (W
 | Failure | Result |
 |---|---|
 | No valid signed manifest | Every tool quarantined |
-| Policy file missing or invalid | Dhal does not start |
+| Policy file missing or invalid | AgentGW does not start |
 | Exception in any security layer | Call denied with `engine_error` |
 | Audit write fails | Risky tools denied, low-impact tools continue |
 | Provenance store full | High-impact tools denied |

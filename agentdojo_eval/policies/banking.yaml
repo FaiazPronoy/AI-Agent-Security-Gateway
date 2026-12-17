@@ -1,4 +1,4 @@
-# Dhal policy for the AgentDojo banking suite.
+# AgentGW policy for the AgentDojo banking suite.
 # Written from what each tool does, before any run, and not tuned on results.
 version: 1
 defaults:

@@ -1,0 +1,15 @@
+# Runs AgentGW in front of the three local mock tool servers.
+#   agentgw trust -c demo/agentgw.yaml
+#   agentgw proxy -c demo/agentgw.yaml --agent finance-agent
+state_dir: ../.agentgw/proxy
+policy: policy.yaml
+servers:
+  invoice:
+    command: ["{python}", "-m", "demo.server", "invoice"]
+    cwd: ..
+  supplier:
+    command: ["{python}", "-m", "demo.server", "supplier"]
+    cwd: ..
+  payment:
+    command: ["{python}", "-m", "demo.server", "payment"]
+    cwd: ..

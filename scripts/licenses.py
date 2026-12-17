@@ -13,7 +13,7 @@ def python_rows() -> list[tuple[str, str, str]]:
     rows = []
     for dist in metadata.distributions():
         name = dist.metadata["Name"]
-        if not name or name.lower() in ("dhal", "pip"):
+        if not name or name.lower() in ("agentgw", "pip"):
             continue
         classifiers = [
             value.rsplit("::", 1)[-1].strip()

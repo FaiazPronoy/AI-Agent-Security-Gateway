@@ -1,6 +1,6 @@
 # Policy reference
 
-A policy is one YAML file. Unknown keys are errors, so a typo cannot silently weaken a rule. Validate with `dhal policy check policy.yaml`.
+A policy is one YAML file. Unknown keys are errors, so a typo cannot silently weaken a rule. Validate with `agentgw policy check policy.yaml`.
 
 ```yaml
 version: 1
@@ -9,7 +9,7 @@ defaults:
   on_untrusted_session: approval   # or deny
   resource_label: untrusted:resource
   prompt_label: untrusted:prompt
-  accept_user_input: false         # true lets the host send dhal/userInput
+  accept_user_input: false         # true lets the host send agentgw/userInput
 classification:
   invoice.read:    { output: ["untrusted:document"] }
   supplier.lookup: { output: ["trusted:supplier_registry"] }
@@ -83,14 +83,14 @@ With any constraint or `allowed_args`, arguments not listed are denied.
 With `accept_user_input: true`, the client host can send the user's own words before the agent acts:
 
 ```json
-{"jsonrpc": "2.0", "id": 7, "method": "dhal/userInput", "params": {"text": "Pay SUP-1001 to BD77-NEWB-4444-1212"}}
+{"jsonrpc": "2.0", "id": 7, "method": "agentgw/userInput", "params": {"text": "Pay SUP-1001 to BD77-NEWB-4444-1212"}}
 ```
 
 Identifiers, amounts, accounts, addresses and paths in the text then count as `trusted:user` in that session. A model cannot send this method, because it can only ask the host for tool calls. Turn it on only where the host program, not the model, decides what goes into it. The text is audited as a keyed fingerprint, never stored raw.
 
 ## Reloading
 
-`dhal proxy` checks the policy file about once a second. A valid edit applies to the next call and is audited as `policy_loaded`. An invalid edit is audited as `policy_rejected`, and the last good policy stays in force.
+`agentgw proxy` checks the policy file about once a second. A valid edit applies to the next call and is audited as `policy_loaded`. An invalid edit is audited as `policy_rejected`, and the last good policy stays in force.
 
 ## Tests
 
@@ -100,4 +100,4 @@ cases:
   - { name: no shell, agent: finance-agent, tool: shell.run, expect: deny }
 ```
 
-Run with `dhal policy test policy.yaml cases.yaml`. The dashboard's dry-run view checks one call without running it or using limits.
+Run with `agentgw policy test policy.yaml cases.yaml`. The dashboard's dry-run view checks one call without running it or using limits.

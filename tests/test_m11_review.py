@@ -8,13 +8,13 @@ from typing import Any
 
 import pytest
 
-from dhal.audit import GENESIS, AuditLog, event_hash
-from dhal.keys import KeyStore
-from dhal.policy import Outcome, PolicyEngine, UsageLedger, parse_policy
-from dhal.proxy.downstream import LocalDownstream
-from dhal.proxy.gateway import ClientSession, Gateway
-from dhal.proxy.jsonrpc import PARSE_ERROR, RpcError, parse_message
-from dhal.store import Store
+from agentgw.audit import GENESIS, AuditLog, event_hash
+from agentgw.keys import KeyStore
+from agentgw.policy import Outcome, PolicyEngine, UsageLedger, parse_policy
+from agentgw.proxy.downstream import LocalDownstream
+from agentgw.proxy.gateway import ClientSession, Gateway
+from agentgw.proxy.jsonrpc import PARSE_ERROR, RpcError, parse_message
+from agentgw.store import Store
 
 # ---------------------------------------------------------------- JSON-RPC
 
@@ -202,8 +202,8 @@ def test_a_reader_adopts_the_writers_interval() -> None:
 
 
 def test_legacy_log_without_signed_interval_still_verifies() -> None:
-    from dhal.audit import _checkpoint_payload
-    from dhal.keys import sign_b64
+    from agentgw.audit import _checkpoint_payload
+    from agentgw.keys import sign_b64
 
     store, keys = Store(), KeyStore(None)
     previous = GENESIS

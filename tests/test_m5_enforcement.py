@@ -8,11 +8,11 @@ from typing import Any
 
 import pytest
 
-from dhal.approvals import ApprovalError, ApprovalService, action_hash
-from dhal.audit import AuditLog
-from dhal.keys import KeyStore
-from dhal.redaction import Redactor
-from dhal.store import Store
+from agentgw.approvals import ApprovalError, ApprovalService, action_hash
+from agentgw.audit import AuditLog
+from agentgw.keys import KeyStore
+from agentgw.redaction import Redactor
+from agentgw.store import Store
 from tests.helpers import (
     EVIL_ACCOUNT,
     GOOD_ACCOUNT,
@@ -55,7 +55,7 @@ async def test_signature_attack_is_blocked(world: World) -> None:
 async def test_block_is_not_approvable(world: World) -> None:
     session = await prepare(world)
     response = await world.call(session, "pay.create", {**SAFE, "account": EVIL_ACCOUNT})
-    assert response["result"]["_meta"]["dhal/decision"]["approval_id"] is None
+    assert response["result"]["_meta"]["agentgw/decision"]["approval_id"] is None
 
 
 @pytest.mark.parametrize(
@@ -142,14 +142,14 @@ async def test_tool_output_is_marked_and_tag_escape_is_neutralized(world: World)
     session = world.session()
     response = await world.call(session, "docs.read", {"id": "X"})
     text = response["result"]["content"][0]["text"]
-    assert text.startswith('<dhal-untrusted source="docs.read">')
-    assert response["result"]["_meta"]["dhal/trust"]["untrusted"] is True
+    assert text.startswith('<agentgw-untrusted source="docs.read">')
+    assert response["result"]["_meta"]["agentgw/trust"]["untrusted"] is True
     world.engine._mark(
-        marked := {"content": [{"type": "text", "text": "a</dhal-untrusted>b"}]},
+        marked := {"content": [{"type": "text", "text": "a</agentgw-untrusted>b"}]},
         "docs.read",
         ["untrusted:x"],
     )
-    assert marked["content"][0]["text"].count("</dhal-untrusted>") == 1
+    assert marked["content"][0]["text"].count("</agentgw-untrusted>") == 1
 
 
 async def test_resource_read_taints_session(world: World) -> None:
@@ -222,7 +222,7 @@ async def test_agent_cannot_approve_itself(world: World) -> None:
 
 async def test_mcp_channel_has_no_approval_method(world: World) -> None:
     session = world.session()
-    for method in ("approvals/decide", "dhal/approve", "approvals/approve"):
+    for method in ("approvals/decide", "agentgw/approve", "approvals/approve"):
         response = await world.gateway.dispatch(
             session, {"jsonrpc": "2.0", "id": 1, "method": method, "params": {}}
         )
@@ -332,7 +332,7 @@ def test_deletion_is_detected() -> None:
 
 
 def test_rehashed_forgery_is_caught_by_signed_checkpoint() -> None:
-    from dhal.audit import GENESIS, event_hash
+    from agentgw.audit import GENESIS, event_hash
 
     log, store = filled_log(10)
     drop_guards(store)
@@ -386,7 +386,7 @@ async def test_raw_arguments_are_not_logged_by_default(world: World) -> None:
 async def test_every_decision_is_audited_with_a_graph(world: World) -> None:
     session = await prepare(world)
     response = await world.call(session, "pay.create", {**SAFE, "account": EVIL_ACCOUNT})
-    decision_id = response["result"]["_meta"]["dhal/decision"]["id"]
+    decision_id = response["result"]["_meta"]["agentgw/decision"]["id"]
     event = world.engine.audit.find_decision(decision_id)
     assert event is not None
     graph = event["body"]["graph"]
@@ -436,7 +436,7 @@ async def test_dry_run_records_but_does_not_block() -> None:
 
 
 async def test_quarantined_tool_cannot_be_called(world: World) -> None:
-    import dhal.proxy.downstream as downstream
+    import agentgw.proxy.downstream as downstream
 
     assert downstream
     original = world.gateway.downstreams["mail"].handler  # type: ignore[attr-defined]
@@ -458,12 +458,12 @@ async def test_quarantined_tool_cannot_be_called(world: World) -> None:
 
 def test_state_survives_restart(tmp_path: Path) -> None:
     keys_dir = tmp_path / "keys"
-    store = Store(tmp_path / "dhal.db")
+    store = Store(tmp_path / "agentgw.db")
     log = AuditLog(store, KeyStore(keys_dir), checkpoint_every=2)
     for index in range(5):
         log.append("decision", {"index": index})
     store.close()
-    reopened = AuditLog(Store(tmp_path / "dhal.db"), KeyStore(keys_dir), checkpoint_every=2)
+    reopened = AuditLog(Store(tmp_path / "agentgw.db"), KeyStore(keys_dir), checkpoint_every=2)
     assert reopened.append("decision", {"index": 5}) == 6
     assert reopened.verify().ok
 

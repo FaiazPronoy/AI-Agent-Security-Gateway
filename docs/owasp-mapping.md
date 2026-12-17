@@ -1,10 +1,10 @@
 # OWASP mapping
 
-Sources and versions: [research.md](research.md). "Partial" means Dhal reduces the risk only for actions through tools it proxies.
+Sources and versions: [research.md](research.md). "Partial" means AgentGW reduces the risk only for actions through tools it proxies.
 
 ## OWASP Top 10 for Agentic Applications (2026)
 
-| Risk | Dhal control | Coverage |
+| Risk | AgentGW control | Coverage |
 |---|---|---|
 | ASI01 Agent Goal Hijack | Enforcement outside the model, provenance, session taint, approvals | Partial: a hijacked goal still produces text and low-impact calls |
 | ASI02 Tool Misuse and Exploitation | Default-deny policy, argument constraints, limits | Strong for proxied tools |
@@ -19,13 +19,13 @@ Sources and versions: [research.md](research.md). "Partial" means Dhal reduces t
 
 ## OWASP MCP Top 10 (beta)
 
-| Risk | Dhal control |
+| Risk | AgentGW control |
 |---|---|
 | MCP01 Token Mismanagement & Secret Exposure | Output redaction, keyed argument fingerprints, keys never logged |
 | MCP02 Privilege Escalation via Scope Creep | Default deny per agent and tool, quarantine of new tools |
 | MCP03 Tool Poisoning | Manifest pinning, scanner warnings, sensitive-sink rules |
 | MCP04 Software Supply Chain Attacks & Dependency Tampering | Manifest pinning and drift diff |
-| MCP05 Command Injection & Execution | Argument patterns and path allowlists. Dhal does not sandbox |
+| MCP05 Command Injection & Execution | Argument patterns and path allowlists. AgentGW does not sandbox |
 | MCP06 Prompt Injection via Contextual Payloads | Provenance and session taint |
 | MCP07 Insufficient Authentication & Authorization | Bearer tokens on HTTP, Origin and Host checks, operator token for approvals |
 | MCP08 Lack of Audit and Telemetry | Hash-chained, signed audit log |

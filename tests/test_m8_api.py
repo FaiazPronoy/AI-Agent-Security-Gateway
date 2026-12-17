@@ -7,8 +7,8 @@ from pathlib import Path
 import httpx
 import pytest
 
+from agentgw.api import create_api
 from demo.run import run_demo
-from dhal.api import create_api
 
 TOKEN = "test-operator-token"
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
@@ -122,4 +122,4 @@ async def test_dry_run_changes_nothing(client: httpx.AsyncClient) -> None:
 async def test_static_route_cannot_escape_dist(client: httpx.AsyncClient) -> None:
     response = await client.get("/..%2f..%2fpyproject.toml")
     assert response.status_code == 503
-    assert "dhal" not in response.text.split('"detail"')[0]
+    assert "agentgw" not in response.text.split('"detail"')[0]

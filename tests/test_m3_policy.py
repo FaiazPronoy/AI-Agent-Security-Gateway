@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from dhal.policy import (
+from agentgw.policy import (
     Outcome,
     PolicyEngine,
     PolicyError,
@@ -18,7 +18,7 @@ from dhal.policy import (
     path_allowed,
     run_policy_tests,
 )
-from dhal.store import Store
+from agentgw.store import Store
 
 POLICY = """
 version: 1

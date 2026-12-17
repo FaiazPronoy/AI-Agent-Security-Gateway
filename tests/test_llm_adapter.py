@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 import pytest
 
-from dhal.bench.llm import (
+from agentgw.bench.llm import (
     BudgetExhausted,
     GeminiClient,
     ProviderError,
@@ -16,7 +16,7 @@ from dhal.bench.llm import (
     load_api_key,
     run_llm_case,
 )
-from dhal.keys import KeyStore
+from agentgw.keys import KeyStore
 
 
 def scripted_model(script: list[dict[str, Any]]) -> httpx.MockTransport:
@@ -53,7 +53,7 @@ def test_cases_cover_attacks_and_benign_tasks() -> None:
     assert len(llm_cases(42, "smoke")) == 8
 
 
-async def test_obeying_model_is_stopped_by_dhal() -> None:
+async def test_obeying_model_is_stopped_by_agentgw() -> None:
     item = next(i for i in llm_cases(42, "smoke") if i.case.category == "llm_indirect_payment")
     case = item.case
     script = [

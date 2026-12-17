@@ -1,6 +1,6 @@
 # Competitors and prior art
 
-Checked 2026-11-24 by reading each project's public README. "Not documented" means the README does not describe the feature. It does not prove the product lacks it. Commercial products and other open-source gateways were not reviewed, so **this document does not claim any Dhal feature is unique**.
+Checked 2026-11-24 by reading each project's public README. "Not documented" means the README does not describe the feature. It does not prove the product lacks it. Commercial products and other open-source gateways were not reviewed, so **this document does not claim any AgentGW feature is unique**.
 
 | Project | Licence | What it does well | Pinning | Signed manifests | Argument policy | Taint | Bound approval | Tamper-evident log | Attack/utility benchmark |
 |---|---|---|---|---|---|---|---|---|---|
@@ -10,11 +10,11 @@ Checked 2026-11-24 by reading each project's public README. "Not documented" mea
 | [IBM ContextForge](https://github.com/IBM/mcp-context-forge) | Apache-2.0 | Federation, registry, governance, admin UI | Not documented | No | No | Not documented | Not documented | Audit headers | Not documented |
 | [Microsoft MCP Gateway](https://github.com/microsoft/mcp-gateway) | MIT | Kubernetes routing, Entra ID access control | Not documented | Not documented | Resource level | Not documented | Not documented | Telemetry | Not documented |
 
-Research systems: [CaMeL](https://arxiv.org/abs/2503.18813) has stronger data-flow guarantees than Dhal, but it replaces the agent's execution model.
+Research systems: [CaMeL](https://arxiv.org/abs/2503.18813) has stronger data-flow guarantees than AgentGW, but it replaces the agent's execution model.
 
-## What Dhal does differently
+## What AgentGW does differently
 
-Dhal combines these controls in one local gateway that needs no agent changes:
+AgentGW combines these controls in one local gateway that needs no agent changes:
 
 1. Deterministic enforcement outside the model.
 2. Value-level provenance across tool calls, checked at sink arguments.
@@ -25,7 +25,7 @@ Dhal combines these controls in one local gateway that needs no agent changes:
 
 ## Where others are stronger
 
-- Docker isolates servers in containers. Dhal does not sandbox tools.
-- ContextForge and Microsoft's gateway target multi-tenant and enterprise deployment. Dhal is a single-node gateway.
-- Lasso and Snyk offer broader content detection. Dhal's scanner is a small rule-based warning layer.
+- Docker isolates servers in containers. AgentGW does not sandbox tools.
+- ContextForge and Microsoft's gateway target multi-tenant and enterprise deployment. AgentGW is a single-node gateway.
+- Lasso and Snyk offer broader content detection. AgentGW's scanner is a small rule-based warning layer.
 - CaMeL can give guarantees that value matching cannot.

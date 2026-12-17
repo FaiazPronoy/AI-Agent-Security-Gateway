@@ -11,7 +11,7 @@ No milestone started while the previous one had failing tests.
 | M4 | Taint and sinks | Done | `tests/test_m4_taint.py`, `tests/test_m5_enforcement.py` |
 | M5 | Approvals, audit | Done | `tests/test_m5_enforcement.py` |
 | M6 | Finance demo | Done | `evidence/demo-run.txt` |
-| M7 | DhalBench | Done, scripted agent only | `evidence/bench/full-seed42.md` |
+| M7 | GatewayBench | Done, scripted agent only | `evidence/bench/full-seed42.md` |
 | M8 | Dashboard | Done | `evidence/screenshots/` |
 | M9 | Hardening | Done | `tests/test_m9_hardening.py` |
 | M10 | Docs and evidence | Done | `docs/FINAL_REPORT.md` |
@@ -20,13 +20,13 @@ No milestone started while the previous one had failing tests.
 
 ## Definition of Done
 
-- [x] Real MCP client works through Dhal
+- [x] Real MCP client works through AgentGW
 - [x] Rug-pull tool change is caught
-- [x] Finance attack succeeds without Dhal and is blocked with Dhal
+- [x] Finance attack succeeds without AgentGW and is blocked with AgentGW
 - [x] Provenance graph explains the block
 - [x] Altered approval arguments are rejected
 - [x] Audit tampering is detected
-- [x] DhalBench reproduces from one command
+- [x] GatewayBench reproduces from one command
 - [x] Attack success and benign utility are both reported honestly
 - [x] Dashboard checked with real desktop and phone screenshots
 - [x] Tests, ruff, mypy and web build pass

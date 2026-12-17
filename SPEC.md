@@ -1,8 +1,8 @@
-# Dhal specification
+# AgentGW specification
 
 ## Purpose
 
-Dhal is a gateway between an MCP client and real MCP servers. It decides deterministically whether each tool call may run, explains why, and records proof.
+AgentGW is a gateway between an MCP client and real MCP servers. It decides deterministically whether each tool call may run, explains why, and records proof.
 
 ## Request pipeline (`tools/call`)
 
@@ -21,16 +21,16 @@ Dhal is a gateway between an MCP client and real MCP servers. It decides determi
 
 | Module | Responsibility |
 |---|---|
-| `dhal/proxy` | JSON-RPC proxy over stdio and Streamable HTTP, plus the `dhal/userInput` method for the client host |
-| `dhal/manifest` | Canonicalization, hashing, signing, drift, collisions |
-| `dhal/policy` | YAML policy, default-deny evaluation, explanations |
-| `dhal/taint` | Normalization, value provenance, sink rules |
-| `dhal/approvals` | Action-bound, single-use, expiring approvals |
-| `dhal/redaction` | Secret and sensitive-output filtering |
-| `dhal/audit` | Hash chain, signed checkpoints, verification |
-| `dhal/scanner` | Tool-description warnings only |
-| `dhal/api` | Dashboard API |
-| `dhal/bench` | DhalBench runner |
+| `agentgw/proxy` | JSON-RPC proxy over stdio and Streamable HTTP, plus the `agentgw/userInput` method for the client host |
+| `agentgw/manifest` | Canonicalization, hashing, signing, drift, collisions |
+| `agentgw/policy` | YAML policy, default-deny evaluation, explanations |
+| `agentgw/taint` | Normalization, value provenance, sink rules |
+| `agentgw/approvals` | Action-bound, single-use, expiring approvals |
+| `agentgw/redaction` | Secret and sensitive-output filtering |
+| `agentgw/audit` | Hash chain, signed checkpoints, verification |
+| `agentgw/scanner` | Tool-description warnings only |
+| `agentgw/api` | Dashboard API |
+| `agentgw/bench` | GatewayBench runner |
 | `demo/` | Synthetic finance agent and mock tools |
 | `web/` | Dashboard |
 
@@ -43,7 +43,7 @@ Dhal is a gateway between an MCP client and real MCP servers. It decides determi
 
 ## CLI
 
-`dhal proxy`, `dhal trust`, `dhal diff`, `dhal scan`, `dhal policy check`, `dhal policy test`, `dhal approvals`, `dhal token create|list|revoke`, `dhal audit verify`, `dhal audit anchor`, `dhal bench`, `dhal serve`, `dhal demo`.
+`agentgw proxy`, `agentgw trust`, `agentgw diff`, `agentgw scan`, `agentgw policy check`, `agentgw policy test`, `agentgw approvals`, `agentgw token create|list|revoke`, `agentgw audit verify`, `agentgw audit anchor`, `agentgw bench`, `agentgw serve`, `agentgw demo`.
 
 ## Acceptance
 

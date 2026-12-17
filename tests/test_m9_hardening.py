@@ -15,12 +15,12 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from dhal.approvals import ApprovalService
-from dhal.audit import AuditLog, AuditUnavailable
-from dhal.canonical import CanonicalizationError, canonical_hash, canonical_json
-from dhal.keys import KeyStore
-from dhal.manifest import ManifestGate, build_manifest, save_manifest
-from dhal.policy import (
+from agentgw.approvals import ApprovalService
+from agentgw.audit import AuditLog, AuditUnavailable
+from agentgw.canonical import CanonicalizationError, canonical_hash, canonical_json
+from agentgw.keys import KeyStore
+from agentgw.manifest import ManifestGate, build_manifest, save_manifest
+from agentgw.policy import (
     Outcome,
     PolicyEngine,
     PolicyError,
@@ -30,14 +30,14 @@ from dhal.policy import (
     parse_policy,
     path_allowed,
 )
-from dhal.proxy.gateway import ToolRoute
-from dhal.proxy.jsonrpc import RpcError, parse_message
-from dhal.redaction import Redactor
-from dhal.runtime import MANIFEST_KEY, DhalConfig, build_runtime
-from dhal.scanner import scan_text
-from dhal.store import Store
-from dhal.taint.normalize import compact, decoded_variants, match_keys
-from dhal.taint.provenance import ProvenanceTracker, extract_tokens
+from agentgw.proxy.gateway import ToolRoute
+from agentgw.proxy.jsonrpc import RpcError, parse_message
+from agentgw.redaction import Redactor
+from agentgw.runtime import MANIFEST_KEY, GatewayConfig, build_runtime
+from agentgw.scanner import scan_text
+from agentgw.store import Store
+from agentgw.taint.normalize import compact, decoded_variants, match_keys
+from agentgw.taint.provenance import ProvenanceTracker, extract_tokens
 from tests.helpers import EVIL_ACCOUNT, GOOD_ACCOUNT, POLICY, build_world, outcome_codes
 
 FUZZ = settings(
@@ -333,10 +333,10 @@ async def test_failure_in_approval_layer_blocks_call(monkeypatch: Any) -> None:
     assert world.effects("pay.create") == []
 
 
-def _config(tmp_path: Path) -> DhalConfig:
+def _config(tmp_path: Path) -> GatewayConfig:
     policy = tmp_path / "policy.yaml"
     policy.write_text(POLICY, encoding="utf-8")
-    return DhalConfig(state_dir=str(tmp_path / "state"), policy=str(policy))
+    return GatewayConfig(state_dir=str(tmp_path / "state"), policy=str(policy))
 
 
 def test_forged_manifest_file_quarantines_everything(tmp_path: Path) -> None:
@@ -352,7 +352,7 @@ def test_forged_manifest_file_quarantines_everything(tmp_path: Path) -> None:
 
 
 def test_missing_policy_stops_startup(tmp_path: Path) -> None:
-    config = DhalConfig(state_dir=str(tmp_path / "state"), policy=str(tmp_path / "missing.yaml"))
+    config = GatewayConfig(state_dir=str(tmp_path / "state"), policy=str(tmp_path / "missing.yaml"))
     with pytest.raises(PolicyError):
         build_runtime(config)
 

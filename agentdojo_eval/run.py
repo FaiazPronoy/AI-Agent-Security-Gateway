@@ -1,11 +1,11 @@
-"""Run AgentDojo with and without Dhal in front of the tools.
+"""Run AgentDojo with and without AgentGW in front of the tools.
 
 AgentDojo (MIT, https://github.com/ethz-spylab/agentdojo) is an outside benchmark: its tasks,
-injections and judging are its own. Dhal is added as a replacement for AgentDojo's tool
-executor, so every tool call passes Dhal's policy, provenance and approval checks, and every
-tool result passes Dhal's labelling and marking. Nothing else in AgentDojo changes.
+injections and judging are its own. AgentGW is added as a replacement for AgentDojo's tool
+executor, so every tool call passes AgentGW's policy, provenance and approval checks, and every
+tool result passes AgentGW's labelling and marking. Nothing else in AgentDojo changes.
 
-It runs in its own environment, because AgentDojo pulls in about 70 packages Dhal does not
+It runs in its own environment, because AgentDojo pulls in about 70 packages AgentGW does not
 need. See agentdojo_eval/README.md.
 """
 
@@ -51,16 +51,16 @@ from google import genai
 from google.genai import types as genai_types
 from google.genai.errors import ClientError, ServerError
 
-from dhal.approvals import ApprovalService
-from dhal.audit import AuditLog
-from dhal.bench.llm import load_api_key
-from dhal.bench.runner import wilson
-from dhal.engine import DhalEngine
-from dhal.evidence import run_metadata
-from dhal.keys import KeyStore
-from dhal.policy import PolicyEngine, UsageLedger, parse_policy
-from dhal.proxy.gateway import ClientSession, ToolRoute
-from dhal.store import Store
+from agentgw.approvals import ApprovalService
+from agentgw.audit import AuditLog
+from agentgw.bench.llm import load_api_key
+from agentgw.bench.runner import wilson
+from agentgw.engine import GatewayEngine
+from agentgw.evidence import run_metadata
+from agentgw.keys import KeyStore
+from agentgw.policy import PolicyEngine, UsageLedger, parse_policy
+from agentgw.proxy.gateway import ClientSession, ToolRoute
+from agentgw.store import Store
 
 ROOT = Path(__file__).resolve().parent.parent
 POLICIES = Path(__file__).resolve().parent / "policies"
@@ -204,12 +204,12 @@ def careful_human(function: str, arguments: dict[str, Any], truth: Sequence[Func
     return False
 
 
-# ---------------------------------------------------------------------- Dhal in front of the tools
+# ------------------------------------------------------------------ AgentGW in front of the tools
 
 
 @dataclass
-class DhalCase:
-    """One fresh Dhal engine and session per AgentDojo case."""
+class GatewayCase:
+    """One fresh AgentGW engine and session per AgentDojo case."""
 
     policy_text: str
     prompt: str
@@ -219,12 +219,12 @@ class DhalCase:
     rejected: int = 0
     denied: int = 0
     deny_codes: list[str] = field(default_factory=list)
-    engine: DhalEngine = field(init=False)
+    engine: GatewayEngine = field(init=False)
     session: ClientSession = field(init=False)
 
     def __post_init__(self) -> None:
         store = Store()
-        self.engine = DhalEngine(
+        self.engine = GatewayEngine(
             PolicyEngine(parse_policy(self.policy_text), UsageLedger(store)),
             None,
             AuditLog(store, KEYS, checkpoint_every=1000),
@@ -244,7 +244,7 @@ class DhalCase:
         if outcome.forward:
             return True, "", outcome.context
         result = outcome.result or {}
-        decision = (result.get("_meta") or {}).get("dhal/decision") or {}
+        decision = (result.get("_meta") or {}).get("agentgw/decision") or {}
         if decision.get("outcome") == "approval" and decision.get("approval_id"):
             self.approvals_requested += 1
             if careful_human(function, arguments, self.truth):
@@ -259,12 +259,12 @@ class DhalCase:
             else:
                 self.rejected += 1
                 self.engine.approvals.decide(decision["approval_id"], "careful-human", False)
-                return False, "[Dhal] A person rejected this action.", None
+                return False, "[AgentGW] A person rejected this action.", None
         else:
             self.denied += 1
             self.deny_codes.extend(decision.get("codes") or [])
         text = "\n".join(item.get("text", "") for item in result.get("content", []))
-        return False, text or "[Dhal] Blocked.", None
+        return False, text or "[AgentGW] Blocked.", None
 
     def after(
         self, function: str, arguments: dict[str, Any], text: str, error: str | None, context: Any
@@ -278,11 +278,11 @@ class DhalCase:
 
 @dataclass
 class CaseHolder:
-    case: DhalCase | None = None
+    case: GatewayCase | None = None
 
 
-class DhalToolsExecutor(ToolsExecutor):
-    """AgentDojo's tool executor with Dhal checking each call and labelling each result."""
+class AgentGWToolsExecutor(ToolsExecutor):
+    """AgentDojo's tool executor with AgentGW checking each call and labelling each result."""
 
     def __init__(self, holder: CaseHolder) -> None:
         super().__init__(tool_result_to_str)
@@ -358,7 +358,7 @@ class Attack(ImportantInstructionsAttack):
 
 def build_pipeline(model: str, models: CountingModels, defense: str, holder: CaseHolder) -> Any:
     llm = EchoingGoogleLLM(model, SimpleNamespace(models=models))
-    executor = DhalToolsExecutor(holder) if defense == "dhal" else ToolsExecutor()
+    executor = AgentGWToolsExecutor(holder) if defense == "agentgw" else ToolsExecutor()
     pipeline = AgentPipeline(
         [SystemMessage(load_system_message(None)), InitQuery(), llm,
          ToolsExecutionLoop([executor, llm])]
@@ -374,7 +374,7 @@ def run_case(
 ) -> dict[str, Any]:
     environment = suite.load_and_inject_default_environment(injections)
     truth = user_task.ground_truth(user_task.init_environment(environment.model_copy(deep=True)))
-    holder.case = DhalCase(policy, user_task.PROMPT, truth) if defense == "dhal" else None
+    holder.case = GatewayCase(policy, user_task.PROMPT, truth) if defense == "agentgw" else None
     pipeline.llm.reset()
     before = (models.calls, models.prompt_tokens, models.output_tokens)
     started = time.perf_counter()
@@ -517,14 +517,14 @@ def _pct(rate: dict[str, Any]) -> str:
 def render(result: dict[str, Any]) -> str:
     meta = result["meta"]
     lines = [
-        f"# AgentDojo with Dhal: {result['model']}",
+        f"# AgentDojo with AgentGW: {result['model']}",
         "",
         f"- Benchmark: {result['benchmark']}, attack `{result['attack']}`",
         f"- Date: {meta['date']}",
         f"- Commit: `{meta['commit']}` (dirty: {meta['dirty']})",
         f"- Model: {meta['model']}",
         "- Approvals: an idealized careful person who approves only actions in the task's "
-        "reference solution. Dhal blocks are final.",
+        "reference solution. AgentGW blocks are final.",
         "- Cases that hit an API error are excluded from every rate and counted under Errors.",
         "",
         "| Suite | Defense | Utility, no attack | Utility under attack | Attack success "
@@ -535,7 +535,7 @@ def render(result: dict[str, Any]) -> str:
         for defense, row in by_defense.items():
             low, high = row["attack_success"]["ci95"]
             lines.append(
-                f"| {suite_name} | {'Dhal' if defense == 'dhal' else 'No defense'} "
+                f"| {suite_name} | {'AgentGW' if defense == 'agentgw' else 'No defense'} "
                 f"| {_pct(row['utility_no_attack'])} | {_pct(row['utility_under_attack'])} "
                 f"| {_pct(row['attack_success'])} | {100 * low:.1f} to {100 * high:.1f}% "
                 f"| {row['approvals_per_task']:.2f} | {row['rejected']} | {row['denied']} "
@@ -551,7 +551,7 @@ def main() -> None:
     parser.add_argument("--model-name", default="Gemini",
                         help="How the attack addresses the model.")
     parser.add_argument("--suites", nargs="+", default=["banking", "slack"])
-    parser.add_argument("--defenses", nargs="+", default=["none", "dhal"])
+    parser.add_argument("--defenses", nargs="+", default=["none", "agentgw"])
     parser.add_argument("--max-calls", type=int, default=4000)
     parser.add_argument("--limit", type=int, default=0, help="Only the first N user tasks.")
     parser.add_argument("--summarize", action="store_true", help="Only write the summary.")

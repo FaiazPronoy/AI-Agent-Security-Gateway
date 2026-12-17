@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from dhal.keys import KeyStore
-from dhal.manifest import (
+from agentgw.keys import KeyStore
+from agentgw.manifest import (
     ManifestError,
     ManifestGate,
     build_manifest,
@@ -21,8 +21,8 @@ from dhal.manifest import (
     tool_hash,
     verify_manifest,
 )
-from dhal.proxy.gateway import ToolRoute
-from dhal.scanner import scan_text, scan_tool
+from agentgw.proxy.gateway import ToolRoute
+from agentgw.scanner import scan_text, scan_tool
 
 
 def route(server: str, name: str, description: str = "safe") -> ToolRoute:

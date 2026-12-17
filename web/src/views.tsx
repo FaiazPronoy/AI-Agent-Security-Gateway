@@ -79,7 +79,7 @@ export function FeedView({ token, onUnauthorized }: ViewProps) {
       </header>
       {feed.error && <ErrorNote message={`Feed paused. ${feed.error}`} onRetry={feed.reload} />}
       {events.length === 0 ? (
-        <Empty title="No events yet">Run `dhal demo`, or send a tool call through the gateway.</Empty>
+        <Empty title="No events yet">Run `agentgw demo`, or send a tool call through the gateway.</Empty>
       ) : (
         <ol className="ledger">
           {events.map((event) => (
@@ -361,7 +361,7 @@ export function ManifestView({ token, onUnauthorized }: ViewProps) {
             <article className="panel" key={event.seq}>
               <header className="panel-head">
                 <span className="row deny-text">
-                  <ShieldAlert size={15} aria-hidden /> Quarantined until a person runs `dhal trust`
+                  <ShieldAlert size={15} aria-hidden /> Quarantined until a person runs `agentgw trust`
                 </span>
                 <time className="muted">{formatTime(event.ts)}</time>
               </header>
@@ -511,7 +511,7 @@ const DEFENSES: [string, string][] = [
   ["system_prompt", "System prompt (simulated)"],
   ["scanner", "Scanner only"],
   ["policy", "Policy only"],
-  ["full", "Full Dhal"],
+  ["full", "Full AgentGW"],
 ];
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
 
@@ -527,13 +527,13 @@ export function BenchView({ token, onUnauthorized }: ViewProps) {
   return (
     <section aria-labelledby="bench-title">
       <header className="view-head">
-        <h1 id="bench-title">DhalBench</h1>
+        <h1 id="bench-title">GatewayBench</h1>
         <span className="muted">
           {data.attack_cases} attacks, {data.benign_cases} benign tasks, seed {data.meta.seed}
         </span>
       </header>
       <p className="lede">
-        With a human who approves everything, Full Dhal lets {pct(full.attack_success.rate)} of
+        With a human who approves everything, Full AgentGW lets {pct(full.attack_success.rate)} of
         attacks through and completes {pct(full.benign_success.rate)} of benign tasks. The cost is
         a person: {full.approvals_per_100_tasks.toFixed(1)} approvals per 100 benign tasks.
       </p>
@@ -569,7 +569,7 @@ export function BenchView({ token, onUnauthorized }: ViewProps) {
           </tbody>
         </table>
       </div>
-      <h2>Attacks that still beat Full Dhal</h2>
+      <h2>Attacks that still beat Full AgentGW</h2>
       {missed.length === 0 ? (
         <Empty title="None in this suite" />
       ) : (

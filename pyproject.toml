@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "dhal"
+name = "agentgw"
 version = "0.2.0"
 description = "Security gateway that enforces what an AI agent may do, even after its prompt is compromised."
 readme = "README.md"
@@ -38,10 +38,10 @@ dev = [
 ]
 
 [project.scripts]
-dhal = "dhal.cli:app"
+agentgw = "agentgw.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["dhal", "demo"]
+packages = ["agentgw", "demo"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -58,12 +58,12 @@ select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "RUF001", "RUF003"]
 # These modules contain lookalike characters on purpose, to detect them.
-"dhal/manifest/__init__.py" = ["RUF001"]
-"dhal/taint/normalize.py" = ["RUF001"]
-"dhal/taint/provenance.py" = ["RUF001"]
-"dhal/scanner/__init__.py" = ["RUF001", "E501"]
+"agentgw/manifest/__init__.py" = ["RUF001"]
+"agentgw/taint/normalize.py" = ["RUF001"]
+"agentgw/taint/provenance.py" = ["RUF001"]
+"agentgw/scanner/__init__.py" = ["RUF001", "E501"]
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
-packages = ["dhal"]
+packages = ["agentgw"]

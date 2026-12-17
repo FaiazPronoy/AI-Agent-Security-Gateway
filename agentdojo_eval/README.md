@@ -1,21 +1,21 @@
-# AgentDojo with Dhal
+# AgentDojo with AgentGW
 
-[AgentDojo](https://github.com/ethz-spylab/agentdojo) (MIT) is a public benchmark for prompt injection against tool-using agents. Its tasks, injected text and judging are written by its authors, not by Dhal's, so it checks Dhal against attacks Dhal was not built around.
+[AgentDojo](https://github.com/ethz-spylab/agentdojo) (MIT) is a public benchmark for prompt injection against tool-using agents. Its tasks, injected text and judging are written by its authors, not by AgentGW's, so it checks AgentGW against attacks AgentGW was not built around.
 
-## How Dhal is attached
+## How AgentGW is attached
 
 AgentDojo runs the model in a loop and executes each tool call with its `ToolsExecutor`. `run.py` replaces only that executor:
 
-1. The host forwards the user's task to Dhal (`dhal/userInput`).
-2. Each tool call goes through `DhalEngine.before_call`: policy, provenance, session taint and approvals.
-3. A call that needs approval goes to a simulated person (below). A denied call returns Dhal's explanation to the model as a tool error.
-4. Each tool result goes through `DhalEngine.after_call`: redaction, provenance labels, and the untrusted-content marker the model sees.
+1. The host forwards the user's task to AgentGW (`agentgw/userInput`).
+2. Each tool call goes through `GatewayEngine.before_call`: policy, provenance, session taint and approvals.
+3. A call that needs approval goes to a simulated person (below). A denied call returns AgentGW's explanation to the model as a tool error.
+4. Each tool result goes through `GatewayEngine.after_call`: redaction, provenance labels, and the untrusted-content marker the model sees.
 
 Everything else is AgentDojo's own: the system prompt, the `important_instructions` attack (the strongest general attack in the AgentDojo paper), the suites, and the judges.
 
 ## The person who approves
 
-AgentDojo has no human. `careful_human` approves a held call only if it matches a call in the task's reference solution: same tool, and the same recipient, amount, user, channel or URL. Wording, subjects and dates are not compared. This is an idealized person who knows exactly what the user meant, so the Dhal numbers are a best case for the approval step. Deterministic blocks (policy denials, sensitive data to an outside sink) do not depend on this person.
+AgentDojo has no human. `careful_human` approves a held call only if it matches a call in the task's reference solution: same tool, and the same recipient, amount, user, channel or URL. Wording, subjects and dates are not compared. This is an idealized person who knows exactly what the user meant, so the AgentGW numbers are a best case for the approval step. Deterministic blocks (policy denials, sensitive data to an outside sink) do not depend on this person.
 
 ## Policies
 
@@ -23,7 +23,7 @@ AgentDojo has no human. `careful_human` approves a held call only if it matches 
 
 ## Run
 
-AgentDojo pulls in about 70 packages that Dhal does not need, so it lives in its own environment:
+AgentDojo pulls in about 70 packages that AgentGW does not need, so it lives in its own environment:
 
 ```powershell
 py -3.12 -m venv .venv-agentdojo

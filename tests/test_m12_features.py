@@ -12,9 +12,9 @@ import httpx
 import pytest
 import yaml
 
-from dhal.proxy.gateway import ClientSession
-from dhal.proxy.http import create_http_app
-from dhal.tokens import AgentTokens, TokenError
+from agentgw.proxy.gateway import ClientSession
+from agentgw.proxy.http import create_http_app
+from agentgw.tokens import AgentTokens, TokenError
 from tests.helpers import (
     EVIL_ACCOUNT,
     POLICY,
@@ -40,7 +40,7 @@ USER_POLICY = POLICY.replace(
 async def user_says(world: World, session: ClientSession, text: str) -> dict[str, Any]:
     response = await world.gateway.dispatch(
         session,
-        {"jsonrpc": "2.0", "id": 900, "method": "dhal/userInput", "params": {"text": text}},
+        {"jsonrpc": "2.0", "id": 900, "method": "agentgw/userInput", "params": {"text": text}},
     )
     assert response is not None
     return response
@@ -109,7 +109,7 @@ async def test_user_input_needs_text() -> None:
     world = build_world(USER_POLICY)
     reply = await world.gateway.dispatch(
         world.session(),
-        {"jsonrpc": "2.0", "id": 1, "method": "dhal/userInput", "params": {"text": " "}},
+        {"jsonrpc": "2.0", "id": 1, "method": "agentgw/userInput", "params": {"text": " "}},
     )
     assert reply is not None and reply["error"]["code"] == -32602
 
@@ -161,7 +161,7 @@ async def test_messages_sent_before_the_secret_was_read_do_not_block_later_ones(
 def test_tokens_are_stored_only_as_hashes(tmp_path: Path) -> None:
     store = AgentTokens(tmp_path)
     token = store.create("finance-agent")
-    assert token.startswith("dhal_")
+    assert token.startswith("agentgw_")
     assert token not in store.path.read_text(encoding="utf-8")
     assert [item["agent"] for item in store.list()] == ["finance-agent"]
     with pytest.raises(TokenError):
@@ -189,14 +189,14 @@ async def test_http_tokens_identify_agents_and_revoke_at_once(tmp_path: Path) ->
 
 def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603
-        [sys.executable, "-m", "dhal.cli", *args],
+        [sys.executable, "-m", "agentgw.cli", *args],
         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120,
         check=False, cwd=ROOT, env={**os.environ, "PYTHONUTF8": "1"},
     )
 
 
 def test_cli_refuses_http_off_this_machine_without_tokens(tmp_path: Path) -> None:
-    config = tmp_path / "dhal.yaml"
+    config = tmp_path / "agentgw.yaml"
     config.write_text(
         yaml.safe_dump({"state_dir": "state", "policy": str(ROOT / "demo" / "policy.yaml")}),
         encoding="utf-8",
@@ -206,7 +206,7 @@ def test_cli_refuses_http_off_this_machine_without_tokens(tmp_path: Path) -> Non
     assert result.returncode == 2
     assert "token" in result.stdout
     created = run_cli("token", "create", "--agent", "finance-agent", "-c", str(config))
-    assert created.returncode == 0 and created.stdout.startswith("dhal_")
+    assert created.returncode == 0 and created.stdout.startswith("agentgw_")
     listed = run_cli("token", "list", "-c", str(config))
     assert "finance-agent" in listed.stdout
 

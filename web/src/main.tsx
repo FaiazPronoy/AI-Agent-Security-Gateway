@@ -57,7 +57,7 @@ function Gate({ onToken, notice }: { onToken: (token: string) => void; notice: s
     } catch (caught) {
       setError(
         caught instanceof ApiError && caught.status === 401
-          ? "That token is not valid. Copy the link printed by `dhal serve`."
+          ? "That token is not valid. Copy the link printed by `agentgw serve`."
           : caught instanceof Error
             ? caught.message
             : "Sign-in failed.",
@@ -70,9 +70,9 @@ function Gate({ onToken, notice }: { onToken: (token: string) => void; notice: s
   return (
     <main className="gate">
       <form className="form" onSubmit={(event) => void submit(event)}>
-        <span className="brand"><Mark /> Dhal</span>
+        <span className="brand"><Mark /> AgentGW</span>
         <h1>Operator access</h1>
-        <p className="hint">Open the link printed by `dhal serve`, or paste its token here.</p>
+        <p className="hint">Open the link printed by `agentgw serve`, or paste its token here.</p>
         <label className="field">
           <span>Operator token</span>
           <input type="password" autoComplete="off" value={value} onChange={(event) => setValue(event.target.value)} />
@@ -114,7 +114,7 @@ function Console({ token, onUnauthorized }: { token: string; onUnauthorized: () 
         document.getElementById("main-content")?.focus();
       }}>Skip to content</a>
       <nav className="nav" aria-label="Console sections">
-        <span className="brand"><Mark /> <span>Dhal</span></span>
+        <span className="brand"><Mark /> <span>AgentGW</span></span>
         <ul>
           {NAV.map(({ route: target, label, icon: Icon }) => (
             <li key={target}>
@@ -160,7 +160,7 @@ function App() {
     setNotice("Your operator token is no longer valid.");
   }, []);
   useEffect(() => {
-    // Opening a new `dhal serve` link in a tab that already shows the console only changes
+    // Opening a new `agentgw serve` link in a tab that already shows the console only changes
     // the hash, so the token has to be picked up here as well as on first load.
     const update = () => {
       if (/token=/.test(window.location.hash)) {

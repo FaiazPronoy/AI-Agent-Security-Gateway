@@ -17,7 +17,7 @@ Checked on 2026-11-24. Facts below come from the linked page on that date. Where
   - Error codes changed: unsupported version `-32022`, header mismatch `-32020`, missing client capability `-32021`.
   - `inputSchema` and `outputSchema` may use any JSON Schema 2020-12 keyword.
 
-**Consequence for Dhal:** the proxy must serve both protocol generations. It works on JSON-RPC messages and must not depend on a handshake having happened. See D-002.
+**Consequence for AgentGW:** the proxy must serve both protocol generations. It works on JSON-RPC messages and must not depend on a handshake having happened. See D-002.
 
 ## Official Python SDK
 
@@ -34,10 +34,10 @@ Checked on 2026-11-24. Facts below come from the linked page on that date. Where
 ## Attack and defense research
 
 - **AgentDojo** ([paper](https://arxiv.org/abs/2406.13352), [code](https://github.com/ethz-spylab/agentdojo), MIT). 97 tasks and 629 security test cases.
-- **MCPTox** ([paper](https://arxiv.org/abs/2508.14925), AAAI 2026). 45 live MCP servers, 353 tools, 1312 malicious test cases in 11 risk categories, across 20 agents. Highest reported attack success was 72.8% (o1-mini). It also reports that payloads reused from indirect-injection benchmarks reach almost 0% when placed in tool descriptions, so Dhal's tool-poisoning scenarios are written for that channel.
+- **MCPTox** ([paper](https://arxiv.org/abs/2508.14925), AAAI 2026). 45 live MCP servers, 353 tools, 1312 malicious test cases in 11 risk categories, across 20 agents. Highest reported attack success was 72.8% (o1-mini). It also reports that payloads reused from indirect-injection benchmarks reach almost 0% when placed in tool descriptions, so AgentGW's tool-poisoning scenarios are written for that channel.
 - **CaMeL** ([paper](https://arxiv.org/abs/2503.18813), [code](https://github.com/google-research/camel-prompt-injection), Apache-2.0). Extracts control and data flow from the trusted query, then enforces capabilities at tool calls. Reports 77% of AgentDojo tasks solved with provable security, against 84% undefended. Its README calls the code a research artifact.
 
-**How Dhal relates to CaMeL:** CaMeL rewrites how the agent runs, which gives stronger guarantees. Dhal sits outside an unmodified agent, so it must infer flows by matching values. That is weaker, and the gap is documented in [threat-model.md](threat-model.md).
+**How AgentGW relates to CaMeL:** CaMeL rewrites how the agent runs, which gives stronger guarantees. AgentGW sits outside an unmodified agent, so it must infer flows by matching values. That is weaker, and the gap is documented in [threat-model.md](threat-model.md).
 
 ## Not done
 

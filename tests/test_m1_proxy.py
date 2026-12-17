@@ -15,8 +15,8 @@ from typing import Any
 import httpx
 import pytest
 
-from dhal.canonical import CanonicalizationError, canonical_json
-from dhal.proxy.downstream import (
+from agentgw.canonical import CanonicalizationError, canonical_json
+from agentgw.proxy.downstream import (
     META_CAPABILITIES,
     META_VERSION,
     MODERN_VERSION,
@@ -24,10 +24,10 @@ from dhal.proxy.downstream import (
     LocalDownstream,
     StdioDownstream,
 )
-from dhal.proxy.gateway import ClientSession, Gateway
-from dhal.proxy.http import create_http_app
-from dhal.proxy.jsonrpc import RpcError, parse_message
-from dhal.proxy.stdio import serve_stdio
+from agentgw.proxy.gateway import ClientSession, Gateway
+from agentgw.proxy.http import create_http_app
+from agentgw.proxy.jsonrpc import RpcError, parse_message
+from agentgw.proxy.stdio import serve_stdio
 
 ROOT = Path(__file__).parent
 SDK_SERVER = str(ROOT / "fixtures" / "sdk_server.py")
@@ -72,13 +72,13 @@ def normalized(tools: Any) -> list[dict[str, Any]]:
 
 
 @pytest.mark.parametrize("mode", [MODERN_VERSION, "legacy", "auto"])
-async def test_official_client_sees_same_behaviour_through_dhal_stdio(mode: str) -> None:
+async def test_official_client_sees_same_behaviour_through_agentgw_stdio(mode: str) -> None:
     from mcp import Client, StdioServerParameters
 
     direct = StdioServerParameters(command=sys.executable, args=[SDK_SERVER])
     proxied = StdioServerParameters(
         command=sys.executable,
-        args=["-m", "dhal.proxy._testmain", "--no-namespace", sys.executable, SDK_SERVER],
+        args=["-m", "agentgw.proxy._testmain", "--no-namespace", sys.executable, SDK_SERVER],
         env={**os.environ},
     )
 

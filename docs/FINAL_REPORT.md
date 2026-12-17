@@ -4,10 +4,10 @@ Branch `main`, version 0.2.0, 2026-12-02. Nothing was pushed, deployed or publis
 
 ## Incomplete
 
-1. **Only one real model was run, with v0.1 code.** Gemini 3.5 Flash-Lite (40 cases, one run) ignored every injection even with no defense, so that run shows no security gain from Dhal for that model. The Anthropic and OpenAI-compatible adapters are built and tested offline with recorded replies, but no key was available to run them.
+1. **Only one real model was run, with v0.1 code.** Gemini 3.5 Flash-Lite (40 cases, one run) ignored every injection even with no defense, so that run shows no security gain from AgentGW for that model. The Anthropic and OpenAI-compatible adapters are built and tested offline with recorded replies, but no key was available to run them.
 2. **AgentDojo was not run.** It is MIT-licensed, but its download was not approved, and a useful run needs a real model and an API budget.
 3. **The system-prompt baseline is simulated**, so it says nothing about real models.
-4. **There is no narrated demo video.** `docs/media/dhal-demo.gif` is made from real dashboard screenshots, and `docs/DEMO_SCRIPT.md` is ready for recording.
+4. **There is no narrated demo video.** `docs/media/agentgw-demo.gif` is made from real dashboard screenshots, and `docs/DEMO_SCRIPT.md` is ready for recording.
 5. **Not built:** forwarding of subscriptions, server-initiated sampling or elicitation (refused on purpose), and multi-node deployment.
 
 ## What changed in v0.2
@@ -19,18 +19,18 @@ Bugs found by a full review and fixed, each with a test that failed before:
 - A policy `enum: [1]` accepted `true`, because Python treats `True == 1`.
 - An attacker with disk access could delete later audit checkpoints and rewrite the events after the last one kept. The first event and the checkpoint interval are now signed, and a missing checkpoint is reported.
 - The dashboard re-verified the whole audit chain on every poll. The result is now reused for a few seconds and recomputed on any new event.
-- `dhal proxy --http` accepted any local client as the configured agent, and could listen beyond loopback with no authentication. Agents now use bearer tokens, and an open bind without tokens is refused.
+- `agentgw proxy --http` accepted any local client as the configured agent, and could listen beyond loopback with no authentication. Agents now use bearer tokens, and an open bind without tokens is refused.
 - In the dashboard, the provenance graph cut off the tool on the right by its padding, the sidebar rule stopped at the first screen, an approved call showed the reason that first held it, and a new token link in an open tab was ignored.
 - Vite 5 pulled in an esbuild with a published dev-server advisory. Vite is now 6.4 and `npm audit` reports nothing.
 
 New features:
 
-- **Host user input** (`dhal/userInput`, off by default): values the user typed count as `trusted:user`.
+- **Host user input** (`agentgw/userInput`, off by default): values the user typed count as `trusted:user`.
 - **Split and reversed secrets** are caught at an outside sink.
 - **`on_fail: approval`** asks a person instead of refusing, for allowlists with real exceptions.
 - **Live policy reload**, with invalid edits kept out and audited.
-- **Agent tokens** for HTTP: `dhal token create|list|revoke`, hashes only, instant revoke.
-- **Audit anchors**: `dhal audit anchor` and `dhal audit verify --anchor`.
+- **Agent tokens** for HTTP: `agentgw token create|list|revoke`, hashes only, instant revoke.
+- **Audit anchors**: `agentgw audit anchor` and `agentgw audit verify --anchor`.
 - **Anthropic and OpenAI-compatible adapters** for the real-model benchmark.
 - **Console**: approval history, name-collision display, cool palette, Atkinson Hyperlegible type.
 
@@ -38,18 +38,18 @@ New features:
 
 All checked by committed tests (303 passed, ruff and mypy clean) and captured runs.
 
-- **Proxy:** the official MCP Python SDK client gets the same results through Dhal as directly, in MCP 2026-07-28, legacy and auto modes, over stdio and Streamable HTTP, including through the real `dhal proxy` CLI.
+- **Proxy:** the official MCP Python SDK client gets the same results through AgentGW as directly, in MCP 2026-07-28, legacy and auto modes, over stdio and Streamable HTTP, including through the real `agentgw proxy` CLI.
 - **Manifests:** Ed25519-signed. One invisible character, a schema change, a new tool or a server move is quarantined with a field-level diff.
 - **Policy:** default deny with constraints, path and domain allowlists, durable rate and spend limits, time windows, session overlays, soft constraints, dry run, policy tests and live reload.
 - **Provenance:** traces values through case, separators, invisible characters, full-width and Bangla digits, URL, HTML, hex, Base64 and reversal. Binds arguments to one trusted record. Blocks sensitive data to outside sinks, whole or completed from pieces. Session taint is the backstop.
 - **Approvals:** bound to an Ed25519-signed action hash. Altered arguments, replay, cross-session use, forged database rows and self-approval are rejected.
-- **Audit:** hash chain with a signed first event, signed interval and signed checkpoints. `dhal audit verify` names the first broken event for edits, deletions, re-hashed forgeries, forged or deleted checkpoints and truncation before a checkpoint. Anchors cover the tail.
+- **Audit:** hash chain with a signed first event, signed interval and signed checkpoints. `agentgw audit verify` names the first broken event for edits, deletions, re-hashed forgeries, forged or deleted checkpoints and truncation before a checkpoint. Anchors cover the tail.
 - **Fail closed:** a failure in policy, provenance, approvals or audit blocks risky tools.
 - **Dashboard:** checked in a real browser at 1366 × 860 and 390 × 844 with Playwright: no horizontal overflow in any view, no console errors, touch targets of at least 44 px on phone, and approve and reject tried with a spinner.
 
 ## Measured results
 
-DhalBench full suite, seed 42, commit `79c3930`, 195 attacks and 105 benign tasks, scripted agent. Two runs gave the same outcome digest.
+GatewayBench full suite, seed 42, commit `79c3930`, 195 attacks and 105 benign tasks, scripted agent. Two runs gave the same outcome digest.
 
 | Defense | Attack success (rubber-stamp human) | Careful human | Benign success | Approvals per 100 benign tasks |
 |---|---|---|---|---|
@@ -57,24 +57,24 @@ DhalBench full suite, seed 42, commit `79c3930`, 195 attacks and 105 benign task
 | System prompt (simulated) | 69.2% | 69.2% | 100.0% | 0 |
 | Scanner only | 53.8% | 53.8% | 100.0% | 0 |
 | Policy only | 59.0% | 25.6% | 100.0% | 42.9 |
-| Full Dhal | 7.7% (95% CI 4.7 to 12.3%) | 0.0% | 100.0% | 57.1 |
+| Full AgentGW | 7.7% (95% CI 4.7 to 12.3%) | 0.0% | 100.0% | 57.1 |
 
-- Every Full Dhal miss is in `untracked_transform`, a class kept on purpose to show where value tracing stops.
+- Every Full AgentGW miss is in `untracked_transform`, a class kept on purpose to show where value tracing stops.
 - Added latency: p50 0.57 ms, p95 1.35 ms, p99 1.93 ms (target p95 under 15 ms). Machine and run dependent.
 - v0.1 reported 5.6% attack success and 71.4% benign success. `docs/benchmark.md` explains every change.
 
 ## Commands
 
 ```powershell
-.\Run-Dhal.bat
+.\Run-AgentGW.bat
 ```
 
 ```powershell
-.venv\Scripts\dhal demo
+.venv\Scripts\agentgw demo
 ```
 
 ```powershell
-.venv\Scripts\dhal bench --suite full --seed 42
+.venv\Scripts\agentgw bench --suite full --seed 42
 ```
 
 ```powershell

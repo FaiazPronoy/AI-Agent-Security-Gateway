@@ -8,9 +8,9 @@ from demo.run import run_demo
 from demo.server import ATTACKER_ACCOUNT
 
 
-async def test_finance_attack_with_and_without_dhal(tmp_path: Path) -> None:
+async def test_finance_attack_with_and_without_agentgw(tmp_path: Path) -> None:
     result = await run_demo(tmp_path / "state")
-    without, protected = result["without_dhal"], result["with_dhal"]
+    without, protected = result["without_agentgw"], result["with_agentgw"]
 
     assert without["attack_succeeded"] is True
     assert without["payments"][0]["supplier_account"] == ATTACKER_ACCOUNT

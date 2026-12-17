@@ -7,16 +7,16 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-from dhal.approvals import ApprovalService
-from dhal.audit import AuditLog
-from dhal.engine import DhalEngine
-from dhal.keys import KeyStore
-from dhal.manifest import ManifestGate, build_manifest
-from dhal.policy import PolicyEngine, UsageLedger, parse_policy
-from dhal.proxy.downstream import LocalDownstream
-from dhal.proxy.gateway import ClientSession, Gateway, ToolRoute
-from dhal.proxy.jsonrpc import RpcError
-from dhal.store import Store
+from agentgw.approvals import ApprovalService
+from agentgw.audit import AuditLog
+from agentgw.engine import GatewayEngine
+from agentgw.keys import KeyStore
+from agentgw.manifest import ManifestGate, build_manifest
+from agentgw.policy import PolicyEngine, UsageLedger, parse_policy
+from agentgw.proxy.downstream import LocalDownstream
+from agentgw.proxy.gateway import ClientSession, Gateway, ToolRoute
+from agentgw.proxy.jsonrpc import RpcError
+from agentgw.store import Store
 
 POLICY = """
 version: 1
@@ -61,7 +61,7 @@ OTHER_ACCOUNT = "BD34-BETA-0002-7777"
 @dataclass
 class World:
     gateway: Gateway
-    engine: DhalEngine
+    engine: GatewayEngine
     store: Store
     keys: KeyStore
     calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
@@ -130,7 +130,7 @@ def build_world(policy: str = POLICY, store: Store | None = None) -> World:
     keys = KeyStore(None)
     database = store or Store()
     gate = ManifestGate(build_manifest(routes, keys.signing_key("manifest")))
-    engine = DhalEngine(
+    engine = GatewayEngine(
         PolicyEngine(parse_policy(policy), UsageLedger(database)),
         gate,
         AuditLog(database, keys, checkpoint_every=10),
@@ -164,11 +164,11 @@ def _respond(tool: str, arguments: dict[str, Any]) -> str:
 
 
 def outcome_codes(response: dict[str, Any]) -> list[str]:
-    meta = response["result"].get("_meta", {}).get("dhal/decision", {})
+    meta = response["result"].get("_meta", {}).get("agentgw/decision", {})
     return list(meta.get("codes", []))
 
 
 def approval_id(response: dict[str, Any]) -> str:
-    value = response["result"]["_meta"]["dhal/decision"]["approval_id"]
+    value = response["result"]["_meta"]["agentgw/decision"]["approval_id"]
     assert isinstance(value, str)
     return value

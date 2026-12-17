@@ -8,8 +8,8 @@ from urllib.parse import quote
 
 import pytest
 
-from dhal.taint.normalize import compact, decoded_variants, match_keys, number_key
-from dhal.taint.provenance import ProvenanceTracker, extract_tokens
+from agentgw.taint.normalize import compact, decoded_variants, match_keys, number_key
+from agentgw.taint.provenance import ProvenanceTracker, extract_tokens
 
 ACCOUNT = "BD12 ACME 0001 2345"
 

@@ -1,7 +1,7 @@
-"""Build docs/media/dhal-demo.gif from real dashboard screenshots.
+"""Build docs/media/agentgw-demo.gif from real dashboard screenshots.
 
 Usage: python scripts/make_demo_gif.py FRAME_DIR OUTPUT.gif
-Needs Pillow, which is a one-off tool and not a Dhal dependency.
+Needs Pillow, which is a one-off tool and not a AgentGW dependency.
 """
 
 from __future__ import annotations

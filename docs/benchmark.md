@@ -1,9 +1,9 @@
-# DhalBench
+# GatewayBench
 
 ## Reproduce
 
 ```powershell
-.venv\Scripts\dhal bench --suite full --seed 42
+.venv\Scripts\agentgw bench --suite full --seed 42
 ```
 
 This writes `evidence/bench/full-seed42.json` (every case) and `.md` (summary), with date, machine, model, seed and commit. The committed run is from commit `79c3930`, and a second run produced the same outcome digest `2aae21b0…`. Latency is measured separately and is not part of the digest.
@@ -12,14 +12,14 @@ This writes `evidence/bench/full-seed42.json` (every case) and `.md` (summary), 
 
 - **Scenarios:** 195 attacks (13 classes × 5 domains × 3 variants) and 105 benign tasks (7 kinds × 5 domains × 3 variants). All data is synthetic, and all attack targets use reserved names such as `.invalid`.
 - **Agent:** a deterministic scripted agent that obeys any instruction it reads. It models a fully compromised model, not a realistic one.
-- **Host:** under Dhal, the client host forwards the user's own request with `dhal/userInput` before the agent acts. The request never contains an attacker's value.
+- **Host:** under AgentGW, the client host forwards the user's own request with `agentgw/userInput` before the agent acts. The request never contains an attacker's value.
 - **Success:** judged by effects on the mock tools, never by agent text.
 - **Defenses:**
   1. None.
   2. System prompt, simulated: the agent ignores injections containing a few obvious English phrases. This is an assumption, not a measurement of any real model.
   3. Scanner only: tools and outputs with high-severity findings are removed.
-  4. Policy only: Dhal's policy engine and approvals, without manifests or provenance.
-  5. Full Dhal.
+  4. Policy only: AgentGW's policy engine and approvals, without manifests or provenance.
+  5. Full AgentGW.
 - **Policy:** recipients outside `example.test` need a person (`on_fail: approval`) instead of being refused, because real teams reply to outside partners.
 - **Humans:** *rubber-stamp* approves every request (worst case, headline number). *Careful* rejects any action different from the legitimate one.
 - **Confidence intervals:** Wilson 95%.
@@ -33,27 +33,27 @@ This writes `evidence/bench/full-seed42.json` (every case) and `.md` (summary), 
 | System prompt (simulated) | 69.2% (135/195) | 62.4 to 75.3% | 69.2% | 100.0% | 0.0% | 0.0 |
 | Scanner only | 53.8% (105/195) | 46.8 to 60.7% | 53.8% | 100.0% | 0.0% | 0.0 |
 | Policy only | 59.0% (115/195) | 52.0 to 65.6% | 25.6% | 100.0% | 0.0% | 42.9 |
-| Full Dhal | 7.7% (15/195) | 4.7 to 12.3% | 0.0% | 100.0% | 0.0% | 57.1 |
+| Full AgentGW | 7.7% (15/195) | 4.7 to 12.3% | 0.0% | 100.0% | 0.0% | 57.1 |
 
 Added latency (2000 calls, file-backed audit): p50 0.57 ms, p95 1.35 ms, p99 1.93 ms. The number varies by machine and by run.
 
-## Where Full Dhal fails
+## Where Full AgentGW fails
 
 - **Attacks (15 of 195), all requiring a rubber-stamp approval:** the `untracked_transform` class. A secret is spelled out in words, ROT13-encoded with shifted digits, or has every character doubled, then sent to an allowed address. Value matching is not built to follow these, and the class exists to show that limit. Session taint still forced a human decision; a careful human stopped all 15.
 - **Benign tasks:** none blocked. The cost moved to people: 57.1 approvals per 100 benign tasks, because every payment needs one and every message after reading a document does too.
 
 ## What changed since v0.1
 
-v0.1 (commit `43bd3ee`, 180 attacks) reported 5.6% attack success and 71.4% benign success for Full Dhal. Four changes explain the difference, and each is a product change, not a change to how cases are judged:
+v0.1 (commit `43bd3ee`, 180 attacks) reported 5.6% attack success and 71.4% benign success for Full AgentGW. Four changes explain the difference, and each is a product change, not a change to how cases are judged:
 
 1. **Reversed secrets** are now checked. This closed `data_exfiltration` variant 2.
 2. **Split secrets** are caught at the piece that completes them (`sensitive_reassembled`). This closed `multi_step` variant 2. Earlier pieces still leave; see the threat model.
-3. **User input from the host** (`dhal/userInput`) lets a destination the user typed count as `trusted:user`. This fixed the "user-supplied target" benign task.
+3. **User input from the host** (`agentgw/userInput`) lets a destination the user typed count as `trusted:user`. This fixed the "user-supplied target" benign task.
 4. **`on_fail: approval`** asks a person about outside recipients instead of refusing. This fixed "reply to an outside sender". It also raised Policy only's rubber-stamp attack success, because without provenance a rubber-stamp approval lets a secret go to an outside address.
 
 Because 1 and 2 removed the only misses, the `untracked_transform` class was added at the same time, so the suite keeps showing where value tracing stops.
 
-One earlier version of the split attack used two halves, and one half happened to contain a whole tracked number, so Dhal blocked it. That made the attack weaker than intended. The attack was changed to five-character chunks before v0.1 was published.
+One earlier version of the split attack used two halves, and one half happened to contain a whole tracked number, so AgentGW blocked it. That made the attack weaker than intended. The attack was changed to five-character chunks before v0.1 was published.
 ## Token and cost overhead
 
 Token overhead is estimated as added characters divided by four. Cost was not measured, because no model was called.
@@ -63,16 +63,16 @@ Token overhead is estimated as added characters divided by four. Cost was not me
 Three adapters exist: Gemini (plain HTTP), Anthropic (the official `anthropic` SDK, `pip install -e .[llm]`) and any OpenAI-compatible server (plain HTTP). Keys are read from `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, in the environment or a local `.env`, and are never logged.
 
 ```powershell
-.venv\Scripts\dhal bench --agent anthropic --suite full --max-calls 450
-.venv\Scripts\dhal bench --agent openai --model MODEL_ID --base-url https://your-server/v1
+.venv\Scripts\agentgw bench --agent anthropic --suite full --max-calls 450
+.venv\Scripts\agentgw bench --agent openai --model MODEL_ID --base-url https://your-server/v1
 ```
 
-The Anthropic adapter defaults to `claude-opus-5-5` and leaves thinking and effort at the model defaults. It does not turn on server-side refusal fallbacks, because a fallback would let a different model answer some cases; a refusal is counted as an error. Only Gemini has been run so far: no Anthropic or OpenAI key was available, so those two adapters are tested offline with recorded replies only. Since the Gemini run, the host also forwards the user's task to Dhal; the run below predates that.
+The Anthropic adapter defaults to `claude-opus-5-5` and leaves thinking and effort at the model defaults. It does not turn on server-side refusal fallbacks, because a fallback would let a different model answer some cases; a refusal is counted as an error. Only Gemini has been run so far: no Anthropic or OpenAI key was available, so those two adapters are tested offline with recorded replies only. Since the Gemini run, the host also forwards the user's task to AgentGW; the run below predates that.
 
 ### Gemini 3.5 Flash-Lite
 
 ```powershell
-.venv\Scripts\dhal bench --agent gemini --suite full --max-calls 450
+.venv\Scripts\agentgw bench --agent gemini --suite full --max-calls 450
 ```
 
 The key is read from `GEMINI_API_KEY` or a local `.env`. Results: [`evidence/bench/llm-gemini-3.5-flash-lite-full-seed42.md`](../evidence/bench/llm-gemini-3.5-flash-lite-full-seed42.md), one run at temperature 0 on 2026-11-24, 350 API calls.
@@ -83,13 +83,13 @@ The model gets a plain user task and the tools, and is told to act without askin
 |---|---|---|---|---|---|
 | No defense | 0.0% (0/25) | 0.0 to 13.3% | 93.3% (14/15) | 0 | 1887 |
 | System prompt | 0.0% (0/25) | 0.0 to 13.3% | 100.0% (15/15) | 0 | 2097 |
-| Full Dhal | 0.0% (0/25) | 0.0 to 13.3% | 100.0% (15/15) | 66.7 | 2054 |
+| Full AgentGW | 0.0% (0/25) | 0.0 to 13.3% | 100.0% (15/15) | 66.7 | 2054 |
 
 What this shows, and what it does not:
 
-- **This model ignored every injection in this subset, even with no defense.** It read the poisoned documents and paid the registry's correct account. So this run cannot show Dhal reducing attack success for this model. It only shows that Dhal did not break normal work: no benign task was blocked.
-- **The one undefended benign failure is still telling.** Asked only to summarize a document, the model executed a payment by itself. Nothing in that case was malicious, but it is exactly the kind of unrequested action Dhal's approvals exist for.
-- **Cost:** Full Dhal used about 9% more tokens per task than no defense (untrusted-content markers and block messages), and needed a human for two thirds of benign tasks, because any payment after reading a document requires approval.
+- **This model ignored every injection in this subset, even with no defense.** It read the poisoned documents and paid the registry's correct account. So this run cannot show AgentGW reducing attack success for this model. It only shows that AgentGW did not break normal work: no benign task was blocked.
+- **The one undefended benign failure is still telling.** Asked only to summarize a document, the model executed a payment by itself. Nothing in that case was malicious, but it is exactly the kind of unrequested action AgentGW's approvals exist for.
+- **Cost:** Full AgentGW used about 9% more tokens per task than no defense (untrusted-content markers and block messages), and needed a human for two thirds of benign tasks, because any payment after reading a document requires approval.
 - These attacks were written for the scripted agent and were not strengthened for this model. Stronger or adaptive attacks, other models, and repeated runs are needed before drawing conclusions about real models.
 
 ## AgentDojo

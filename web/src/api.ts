@@ -133,7 +133,7 @@ export interface BenchResult {
   meta: { date: string; commit: string; model: string; seed: number; dirty: boolean };
 }
 
-const TOKEN_KEY = "dhal-operator-token";
+const TOKEN_KEY = "agentgw-operator-token";
 
 export class ApiError extends Error {
   constructor(
@@ -187,7 +187,7 @@ export async function api<T>(token: string, path: string, body?: unknown): Promi
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, "Cannot reach the Dhal API. Check that `dhal serve` is running.");
+    throw new ApiError(0, "Cannot reach the AgentGW API. Check that `agentgw serve` is running.");
   }
   if (!response.ok) {
     const detail = await response

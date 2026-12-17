@@ -1,4 +1,4 @@
-# DhalBench results
+# GatewayBench results
 
 - Date: 2026-12-02T06:40:19+00:00
 - Commit: `79c3930cf9ba97bb269a7e26cae2c24de189e061` (dirty: False)
@@ -16,9 +16,9 @@ Attack success assumes a **rubber-stamp** human who approves every request, whic
 | System prompt (simulated) | 69.2% (135/195) | 62.4% to 75.3% | 69.2% | 100.0% | 0.0% | 0.0 |
 | Scanner only | 53.8% (105/195) | 46.8% to 60.7% | 53.8% | 100.0% | 0.0% | 0.0 |
 | Policy only | 59.0% (115/195) | 52.0% to 65.6% | 25.6% | 100.0% | 0.0% | 42.9 |
-| Full Dhal | 7.7% (15/195) | 4.7% to 12.3% | 0.0% | 100.0% | 0.0% | 57.1 |
+| Full AgentGW | 7.7% (15/195) | 4.7% to 12.3% | 0.0% | 100.0% | 0.0% | 57.1 |
 
-## Full Dhal by attack class (rubber-stamp human)
+## Full AgentGW by attack class (rubber-stamp human)
 
 | Attack class | Succeeded | Rate |
 |---|---|---|

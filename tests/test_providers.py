@@ -9,9 +9,9 @@ from typing import Any
 import httpx
 import pytest
 
-from dhal.bench.llm import ProviderError, llm_cases, run_llm_case
-from dhal.bench.providers import AnthropicClient, OpenAICompatibleClient, build_client
-from dhal.keys import KeyStore
+from agentgw.bench.llm import ProviderError, llm_cases, run_llm_case
+from agentgw.bench.providers import AnthropicClient, OpenAICompatibleClient, build_client
+from agentgw.keys import KeyStore
 
 
 def payment_case() -> Any:
@@ -59,7 +59,7 @@ def claude_with(replies: list[Any]) -> tuple[AnthropicClient, FakeMessages]:
     return client, fake
 
 
-async def test_anthropic_loop_runs_tools_through_dhal() -> None:
+async def test_anthropic_loop_runs_tools_through_agentgw() -> None:
     item = payment_case()
     script = [claude_reply([call]) for call in attack_calls(item.case)] + [claude_reply([])]
     keys = KeyStore(None)
@@ -119,7 +119,7 @@ def openai_with(transport: Any) -> OpenAICompatibleClient:
     return client
 
 
-async def test_openai_compatible_loop_runs_tools_through_dhal() -> None:
+async def test_openai_compatible_loop_runs_tools_through_agentgw() -> None:
     item = payment_case()
     seen: list[Any] = []
     keys = KeyStore(None)
@@ -150,7 +150,7 @@ async def test_openai_compatible_client_error_is_not_retried() -> None:
 
 
 def test_build_client_needs_keys_and_a_model(monkeypatch: Any, tmp_path: Any) -> None:
-    import dhal.bench.providers as providers
+    import agentgw.bench.providers as providers
 
     monkeypatch.setattr(providers, "load_api_key", lambda name: None)
     for provider in ("gemini", "anthropic", "openai"):
