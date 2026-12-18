@@ -301,6 +301,7 @@ async def test_large_output_is_forwarded_intact() -> None:
             session(), request("tools/call", {"name": "raw.big", "arguments": {"size": size}})
         )
         assert response is not None
+        assert "result" in response, response.get("error")
         assert len(response["result"]["content"][0]["text"]) == size
     finally:
         await gateway.close()
