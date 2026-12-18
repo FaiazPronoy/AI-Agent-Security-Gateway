@@ -97,7 +97,7 @@ What this shows, and what it does not:
 On 18 December 2026 the project was renamed from Dhal to AI-Agent-Security-Gateway, with the package, CLI, protocol methods (`agentgw/userInput`, `agentgw/approve`, `agentgw/decision`) and environment variables (`AGENTGW_*`) renamed to match. No policy, engine or benchmark logic changed.
 
 - GatewayBench (scripted) was rerun on the renamed code. Every attack and benign outcome is the same as the run on `79c3930`. The outcome digest changed from `2aae21b0…` to `39995595…` for one reason: block and approval messages now start with `[AgentGW]` in place of `[Dhal]`, three characters longer, so the `added_chars` count changed in 950 of 3000 rows. The token overhead table is unchanged after rounding.
-- The Gemini runs and the AgentDojo rows were recorded before the rename, on commits `79c3930` and `2659ed0`, with the same logic. They were not rerun. In those files only the name was relabelled (`dhal` to `agentgw` in the defence label and headings); no number or model output was touched.
+- The Gemini runs (full suite on `0a84ed4`, smoke on `2b81e3a`) and the AgentDojo rows (harness at `439d295`, as `summary.json` records) were recorded before the rename. They were not rerun. In those files only the name was relabelled (`dhal` to `agentgw` in the defence label and headings); no number or model output was touched.
 - The AgentDojo run is incomplete: banking has 160 of 160 undefended rows and 32 of 160 defended rows, and the slack suite has not started.
 
 ## AgentDojo
