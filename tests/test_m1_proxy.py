@@ -292,6 +292,46 @@ async def test_stdio_downstream_crash_fails_call_and_restarts() -> None:
         await gateway.close()
 
 
+async def test_first_call_lists_tools_soon_after_boot(monkeypatch: pytest.MonkeyPatch) -> None:
+    # time.monotonic() counts from boot on Linux, so a fresh machine reads a small value.
+    # The first call must still list tools instead of trusting an empty cache.
+    monkeypatch.setattr("agentgw.proxy.gateway.time.monotonic", lambda: 3.0)
+    gateway = Gateway({"a": LocalDownstream("a", echo_handler)}, tools_ttl=1000)
+    try:
+        response = await gateway.dispatch(
+            session(), request("tools/call", {"name": "a.echo", "arguments": {"v": 1}})
+        )
+        assert response is not None
+        assert "result" in response, response.get("error")
+    finally:
+        await gateway.close()
+
+
+async def test_list_changed_soon_after_boot_reaches_new_tools(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("agentgw.proxy.gateway.time.monotonic", lambda: 3.0)
+    tools = ["echo"]
+
+    async def handler(method: str, params: dict[str, Any]) -> dict[str, Any]:
+        if method == "tools/list":
+            return {"tools": [{"name": n, "inputSchema": {"type": "object"}} for n in tools]}
+        return {"content": [{"type": "text", "text": "ok"}]}
+
+    gateway = Gateway({"a": LocalDownstream("a", handler)}, tools_ttl=1000)
+    try:
+        await gateway.refresh_tools()
+        tools.append("added")
+        await gateway._on_downstream_notification(
+            "a", {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}
+        )
+        response = await gateway.dispatch(session(), request("tools/call", {"name": "a.added"}))
+        assert response is not None
+        assert "result" in response, response.get("error")
+    finally:
+        await gateway.close()
+
+
 async def test_large_output_is_forwarded_intact() -> None:
     size = 5 * 1024 * 1024
     server = StdioDownstream("raw", [sys.executable, RAW_SERVER])

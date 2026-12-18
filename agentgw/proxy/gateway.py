@@ -50,6 +50,11 @@ CAPABILITIES: dict[str, Any] = {
 Send = Callable[[Message], Awaitable[None]]
 
 
+# The tool cache has never been filled, or was invalidated. Not 0.0: time.monotonic()
+# counts from boot on Linux, so soon after boot it can be smaller than tools_ttl.
+NEVER_LISTED = float("-inf")
+
+
 @dataclass(frozen=True)
 class ToolRoute:
     exposed: str
@@ -164,7 +169,7 @@ class Gateway:
         self.call_timeout = call_timeout
         self.tools_ttl = tools_ttl
         self._routes: dict[str, ToolRoute] = {}
-        self._routes_at = 0.0
+        self._routes_at = NEVER_LISTED
         self._routes_lock = asyncio.Lock()
         self._resources: dict[str, str] = {}
         self._prompts: dict[str, tuple[str, str]] = {}
@@ -190,7 +195,7 @@ class Gateway:
     async def _on_downstream_notification(self, server: str, message: Message) -> None:
         method = message.get("method")
         if method == "notifications/tools/list_changed":
-            self._routes_at = 0.0
+            self._routes_at = NEVER_LISTED
         elif method == "notifications/progress":
             # Progress goes only to the session whose call carried this token. Sending it to
             # every client would leak one agent's activity to another.
