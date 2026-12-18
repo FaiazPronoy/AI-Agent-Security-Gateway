@@ -1,5 +1,7 @@
 # AI-Agent-Security-Gateway
 
+[![ci](https://github.com/FaiazPronoy/AI-Agent-Security-Gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/FaiazPronoy/AI-Agent-Security-Gateway/actions/workflows/ci.yml)
+
 Short name and CLI: `agentgw`. The project was called Dhal until 18 December 2026; see [the rename note](docs/benchmark.md#rename-from-dhal).
 
 **AgentGW enforces what an AI agent is allowed to do, even after its prompt has been compromised.**
