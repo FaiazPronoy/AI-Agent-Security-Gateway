@@ -41,5 +41,5 @@ Checked on 2026-11-24. Facts below come from the linked page on that date. Where
 
 ## Not done
 
-- AgentDojo was not run. The owner did not approve that download on 2026-11-24, and a meaningful run also needs a real LLM key.
-- No real-LLM benchmark has been run. No API key is configured, and the owner chose to skip it for now.
+- AgentDojo's workspace and travel suites. Banking is complete and slack is running; see [benchmark.md](benchmark.md#agentdojo).
+- Real-model runs with anything other than Gemini 3.5 Flash-Lite.

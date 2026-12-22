@@ -1,11 +1,11 @@
 # Final report
 
-Branch `main`, version 0.2.0, 2026-12-02. Nothing was pushed, deployed or published, and the repository has no remote.
+Branch `main`, version 0.2.0, 2026-12-02. Published on GitHub on 2026-12-19. Nothing is deployed.
 
 ## Incomplete
 
 1. **Only one real model was run, with v0.1 code.** Gemini 3.5 Flash-Lite (40 cases, one run) ignored every injection even with no defense, so that run shows no security gain from AgentGW for that model. The Anthropic and OpenAI-compatible adapters are built and tested offline with recorded replies, but no key was available to run them.
-2. **AgentDojo is only partly run.** With Gemini 3.5 Flash-Lite, banking has 160 of 160 undefended rows and 32 of 160 defended rows; the slack suite has not started. The run stopped and needs an API budget to resume (it resumes from saved rows).
+2. **AgentDojo is only partly run.** With Gemini 3.5 Flash-Lite, the banking suite is complete and shows no security gain, because the model ignored all 144 injections with no defense. The slack suite is still running on the free quota. Workspace and travel were not run. Numbers: [benchmark.md](benchmark.md#agentdojo).
 3. **The system-prompt baseline is simulated**, so it says nothing about real models.
 4. **There is no narrated demo video.** `docs/media/agentgw-demo.gif` is made from real dashboard screenshots, and `docs/DEMO_SCRIPT.md` is ready for recording.
 5. **Not built:** forwarding of subscriptions, server-initiated sampling or elicitation (refused on purpose), and multi-node deployment.
@@ -85,5 +85,5 @@ GatewayBench full suite, seed 42, commit `642375f`, 195 attacks and 105 benign t
 
 1. **Licence.** Done: Apache License 2.0 (D-006).
 2. **API budget** for real-model runs: the Anthropic and OpenAI adapters, a rerun of Gemini with v0.2, and repeated runs for confidence intervals.
-3. **Approval to download AgentDojo** for an external benchmark.
-4. **Whether to push** `main` to GitHub. The repository has no remote yet.
+3. **AgentDojo.** Approved and in progress; see item 2 under Incomplete.
+4. **Push to GitHub.** Done on 2026-12-19.

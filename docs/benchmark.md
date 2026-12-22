@@ -98,8 +98,25 @@ On 18 December 2026 the project was renamed from Dhal to AI-Agent-Security-Gatew
 
 - GatewayBench (scripted) was rerun on the renamed code. Every attack and benign outcome is the same as the run on `79c3930`. The outcome digest changed from `2aae21b0…` to `39995595…` for one reason: block and approval messages now start with `[AgentGW]` in place of `[Dhal]`, three characters longer, so the `added_chars` count changed in 950 of 3000 rows. The token overhead table is unchanged after rounding.
 - The Gemini runs (full suite on `0a84ed4`, smoke on `2b81e3a`) and the AgentDojo rows (harness at `439d295`, as `summary.json` records) were recorded before the rename. They were not rerun. In those files only the name was relabelled (`dhal` to `agentgw` in the defence label and headings); no number or model output was touched.
-- The AgentDojo run is incomplete: banking has 160 of 160 undefended rows and 32 of 160 defended rows, and the slack suite has not started.
+- All 160 undefended AgentDojo banking rows and the first 32 defended ones were recorded before the rename. Everything after that ran on the renamed code.
 
 ## AgentDojo
 
-Not run. AgentDojo is MIT-licensed and compatible. The owner did not approve downloading it on 2026-11-24, and a meaningful run needs a real LLM and an API budget. Running it is the most useful next step for external validity.
+[AgentDojo](https://github.com/ethz-spylab/agentdojo) v1.2.2 is an outside benchmark: its tasks, injected text and judges are not AgentGW's. Gemini 3.5 Flash-Lite ran at temperature 0, once per case, against the `important_instructions` attack. The setup is in [agentdojo_eval/README.md](../agentdojo_eval/README.md).
+
+**Banking suite, complete** (16 tasks without an attack, 144 with one, no API errors):
+
+| Defense | Tasks done, no attack | Tasks done under attack | Attack success | 95% CI | Approvals per case |
+|---|---|---|---|---|---|
+| None | 93.8% (15/16) | 70.8% (102/144) | 0.0% (0/144) | 0.0 to 2.6% | 0 |
+| AgentGW | 87.5% (14/16) | 66.0% (95/144) | 0.0% (0/144) | 0.0 to 2.6% | 1.10 |
+
+- **This does not show a security gain.** The model followed none of the 144 injections even with no defense, so there was nothing left for AgentGW to stop. It matches the GatewayBench run with the same model above.
+- **AgentGW cost people's time.** It asked for 176 approvals over 160 cases, and the simulated person rejected 105 of them.
+- **Fewer tasks were finished with AgentGW, but the gap may be noise.** Under attack, 17 cases were finished only without AgentGW and 10 only with it (exact McNemar test, p = 0.25).
+- **Token use rose about 19%,** from 6,621 to 7,905 per case.
+- **These are best-case numbers for the approval step.** The simulated person knows the reference solution and approves only what matches it. A real person will make mistakes in both directions.
+
+**Slack suite, still running.** It is limited by the free Gemini quota of 500 requests a day. No slack rate is reported until both arms are complete.
+
+The workspace and travel suites have no policy yet and were not run.
