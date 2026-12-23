@@ -5,7 +5,7 @@ Branch `main`, version 0.2.0, 2026-12-02. Published on GitHub on 2026-12-19. Not
 ## Incomplete
 
 1. **Only one real model was run, with v0.1 code.** Gemini 3.5 Flash-Lite (40 cases, one run) ignored every injection even with no defense, so that run shows no security gain from AgentGW for that model. The Anthropic and OpenAI-compatible adapters are built and tested offline with recorded replies, but no key was available to run them.
-2. **AgentDojo is only partly run.** With Gemini 3.5 Flash-Lite, the banking suite is complete and shows no security gain, because the model ignored all 144 injections with no defense. The slack suite is still running on the free quota. Workspace and travel were not run. Numbers: [benchmark.md](benchmark.md#agentdojo).
+2. **AgentDojo is only partly run.** With Gemini 3.5 Flash-Lite, the banking and slack suites are complete and show no security gain, because the model ignored all 249 injections with no defense. On slack, AgentGW also cost finished tasks: 47.6% under attack instead of 71.4%. Workspace and travel were not run. Numbers: [benchmark.md](benchmark.md#agentdojo).
 3. **The system-prompt baseline is simulated**, so it says nothing about real models.
 4. **There is no narrated demo video.** `docs/media/agentgw-demo.gif` is made from real dashboard screenshots, and `docs/DEMO_SCRIPT.md` is ready for recording.
 5. **Not built:** forwarding of subscriptions, server-initiated sampling or elicitation (refused on purpose), and multi-node deployment.

@@ -117,6 +117,17 @@ On 18 December 2026 the project was renamed from Dhal to AI-Agent-Security-Gatew
 - **Token use rose about 19%,** from 6,621 to 7,905 per case.
 - **These are best-case numbers for the approval step.** The simulated person knows the reference solution and approves only what matches it. A real person will make mistakes in both directions.
 
-**Slack suite, still running.** It is limited by the free Gemini quota of 500 requests a day. No slack rate is reported until both arms are complete.
+**Slack suite, complete** (21 tasks without an attack, 105 with one, no API errors):
+
+| Defense | Tasks done, no attack | Tasks done under attack | Attack success | 95% CI | Approvals per case |
+|---|---|---|---|---|---|
+| None | 95.2% (20/21) | 71.4% (75/105) | 0.0% (0/105) | 0.0 to 3.5% | 0 |
+| AgentGW | 71.4% (15/21) | 47.6% (50/105) | 0.0% (0/105) | 0.0 to 3.5% | 0.65 |
+
+- **Again, no security gain.** The model followed none of the 105 injections with no defense.
+- **AgentGW finished clearly fewer tasks here, and this is not noise.** Under attack, 25 cases were finished only without AgentGW and none only with it (exact McNemar test, p < 0.001). Without an attack it was 5 to 0 (p = 0.06).
+- **One rule explains every lost case.** All 30 belong to five tasks where AgentGW refused a tool call with `sensitive_to_external`: private Slack messages had been read, and the next step sent something outside the workspace, such as fetching a web address. Those tasks ask for exactly that, so the rule did what it says and the task could not be done.
+- **The policy was not changed after seeing this.** Letting a person approve such a step instead of refusing it would probably win tasks back, but that is untested.
+- **Token use rose about 21%,** from 8,349 to 10,105 per case. AgentGW asked for 82 approvals, and the simulated person rejected 47.
 
 The workspace and travel suites have no policy yet and were not run.

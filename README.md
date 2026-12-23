@@ -95,7 +95,7 @@ Full method and caveats: [docs/benchmark.md](docs/benchmark.md).
 - AgentGW does not prevent all prompt injection. It limits what a compromised agent can do through the tools routed through it.
 - Value tracing cannot follow paraphrased, translated or re-encoded data beyond the forms listed above. A secret sent in pieces is stopped at the piece that completes it, so earlier pieces have already left. Session taint protects high-impact tools in these cases, but a low-impact tool can still receive rewritten data.
 - The main benchmark uses a scripted agent and a simulated system-prompt defense. The real-model run covers one model, a 40-case subset and a single run, made before the v0.2 changes.
-- AgentDojo's banking suite was run with one model, Gemini 3.5 Flash-Lite. The model ignored all 144 injections even with no defense, so the run shows no security gain, only a cost of 1.1 approvals per case. The slack suite is still running. See [docs/benchmark.md](docs/benchmark.md#agentdojo).
+- AgentDojo's banking and slack suites were run with one model, Gemini 3.5 Flash-Lite. The model ignored all 249 injections even with no defense, so the runs show no security gain, only a cost: 1.1 and 0.65 approvals per case, and on slack 47.6% of tasks finished under attack instead of 71.4%, because the policy refuses to send anything outside after private messages are read. See [docs/benchmark.md](docs/benchmark.md#agentdojo).
 - Signing keys live on the same machine. A host compromise is out of scope.
 - An attacker with disk access can delete events after the last signed checkpoint, unless the operator keeps a `agentgw audit anchor` copy elsewhere.
 

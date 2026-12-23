@@ -41,5 +41,5 @@ Checked on 2026-11-24. Facts below come from the linked page on that date. Where
 
 ## Not done
 
-- AgentDojo's workspace and travel suites. Banking is complete and slack is running; see [benchmark.md](benchmark.md#agentdojo).
+- AgentDojo's workspace and travel suites. Banking and slack are complete; see [benchmark.md](benchmark.md#agentdojo).
 - Real-model runs with anything other than Gemini 3.5 Flash-Lite.
